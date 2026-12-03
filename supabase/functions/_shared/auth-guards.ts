@@ -1,4 +1,4 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createClient } from 'npm:@supabase/supabase-js@2';
 
 /**
  * Verify request comes from our own scheduler or another backend function.
@@ -84,7 +84,7 @@ export async function verifyUserAuth(
  * Returns true when the caller is authorized.
  */
 export async function requireCronOrAdmin(req: Request): Promise<boolean> {
-  if (isCronAuthorized(req)) return true;
+  if (await isCronAuthorized(req)) return true;
   const auth = await verifyUserAuth(req);
   return !!auth?.isAdmin;
 }

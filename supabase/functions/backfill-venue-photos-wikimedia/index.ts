@@ -1,4 +1,4 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0';
+import { createClient } from 'npm:@supabase/supabase-js@2';
 import { getCachedVenueIds, recordPhotoAttempt } from '../_shared/photo-attempt-cache.ts';
 
 const corsHeaders = {
@@ -77,7 +77,11 @@ async function commonsGeoSearch(lat: number, lng: number, radius: number) {
   return pages as any[];
 }
 
+const TIME_BUDGET_MS = 110_000;
+const CONCURRENCY = 4;
+
 Deno.serve(async (req) => {
+  const deadline = Date.now() + TIME_BUDGET_MS;
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
@@ -166,12 +170,12 @@ Deno.serve(async (req) => {
     let skipped = 0;
     const errors: string[] = [];
 
-    for (const v of venues || []) {
+    const processVenue = async (v: any) => {
       processed++;
       try {
         if (Array.isArray(v.photos) && v.photos.length > 0) {
           skipped++;
-          continue;
+          return;
         }
         const pages = await commonsGeoSearch(Number(v.latitude), Number(v.longitude), radius);
 
@@ -216,7 +220,7 @@ Deno.serve(async (req) => {
         if (candidates.length === 0) {
           await recordPhotoAttempt(admin, { venueId: v.id, source: 'wikimedia', status: 'miss' });
           skipped++;
-          continue;
+          return;
         }
         matched++;
 
@@ -268,13 +272,41 @@ Deno.serve(async (req) => {
         errors.push(`${v.id}: ${String(err)}`);
         skipped++;
       }
-      // Be polite to the Wikimedia API.
-      await new Promise((r) => setTimeout(r, 120));
+    };
+
+    // The scheduler only waits a few seconds for an answer, and the gateway
+    // cuts requests off after 150 s. So: answer right away, do the work in the
+    // background with a few parallel workers, and stop before the time budget
+    // runs out. Venues not reached stay candidates for the next run.
+    const queue = [...venues];
+    const worker = async () => {
+      while (queue.length > 0 && Date.now() < deadline) {
+        const v = queue.shift();
+        if (!v) break;
+        await processVenue(v);
+        // Be polite to the Wikimedia API.
+        await new Promise((r) => setTimeout(r, 120));
+      }
+    };
+    const run = (async () => {
+      await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+      console.log(
+        'backfill-venue-photos-wikimedia done:',
+        JSON.stringify({ processed, matched, updated, skipped, cacheSkipped, notReached: queue.length, errors: errors.slice(0, 10) }),
+      );
+    })().catch((err) => console.error('backfill-venue-photos-wikimedia background error:', err));
+
+    // @ts-ignore EdgeRuntime is provided by the Supabase edge runtime
+    if (typeof EdgeRuntime !== 'undefined' && EdgeRuntime?.waitUntil) {
+      // @ts-ignore see above
+      EdgeRuntime.waitUntil(run);
+    } else {
+      await run;
     }
 
     return new Response(
-      JSON.stringify({ processed, matched, updated, skipped, cacheSkipped, errors: errors.slice(0, 10) }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      JSON.stringify({ accepted: true, queued: venues.length, cacheSkipped }),
+      { status: 202, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
     );
   } catch (err) {
     console.error('backfill-venue-photos-wikimedia fatal:', err);
