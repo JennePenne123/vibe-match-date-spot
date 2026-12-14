@@ -8,7 +8,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ArrowLeft, Sparkles, Users, Star, X, AlertTriangle } from 'lucide-react';
 import AIVenueCard from '@/components/AIVenueCard';
 import RealtimeContextBanner from '@/components/RealtimeContextBanner';
-import AIProgressIndicator from '@/components/profile/AIProgressIndicator';
 import { AIVenueRecommendation } from '@/services/aiVenueService';
 import { useAuth } from '@/contexts/AuthContext';
 import { useVenueVouchers } from '@/hooks/useVenueVouchers';
@@ -16,8 +15,6 @@ import { getSituationalCategory } from '@/lib/situationalCategories';
 import GroupCompromiseCard from '@/components/results/GroupCompromiseCard';
 import { readGroupCompromise, type GroupCompromiseInfo } from '@/services/aiVenueService/groupCompromise';
 import { motion } from 'framer-motion';
-import CreateBoardButton from '@/components/board/CreateBoardButton';
-import type { SharedBoardVenue } from '@/services/sharedBoardService';
 
 // Skeleton loader for venue cards
 const VenueCardSkeleton = () => (
@@ -108,27 +105,11 @@ const Results = () => {
       }))
   ).sort((a, b) => b.ai_score - a.ai_score);
 
-  const top3VenueIds = useMemo(() => 
-    recommendations.slice(0, 3).map(r => r.venue_id).filter(Boolean),
-    [recommendations]
-  );
+  const visibleRecommendations = useMemo(() => recommendations.slice(0, 3), [recommendations]);
 
-  const boardVenues: SharedBoardVenue[] = useMemo(
-    () =>
-      recommendations.slice(0, 8).map((r) => ({
-        key: r.venue_id,
-        name: r.venue_name,
-        address: r.venue_address,
-        image: r.venue_image,
-        score: r.ai_score,
-        reason: r.ai_reasoning,
-        cuisine: r.cuisine_type,
-        priceRange: r.priceRange,
-        rating: r.rating,
-        latitude: r.latitude,
-        longitude: r.longitude,
-      })),
-    [recommendations]
+  const top3VenueIds = useMemo(() =>
+    visibleRecommendations.map(r => r.venue_id).filter(Boolean),
+    [visibleRecommendations]
   );
 
   useVenueVouchers(top3VenueIds);
@@ -225,35 +206,23 @@ const Results = () => {
                 {isFromSmartPlanning ? (
                   <>
                     <Users className="w-4 h-4 text-secondary" />
-                    {t('results.collaborativeMatches', { count: recommendations.length })}
+                    {t('results.collaborativeMatches', { count: visibleRecommendations.length })}
                   </>
                 ) : (
                   <>
                     <Sparkles className="w-4 h-4 text-primary" />
-                    {t('results.perfectMatches', { count: recommendations.length })}
+                    {t('results.perfectMatches', { count: visibleRecommendations.length })}
                   </>
                 )}
               </p>
             </div>
             <div className="w-10" />
           </div>
-          {recommendations.length > 0 && (
-            <div className="flex justify-center pb-3">
-              <CreateBoardButton
-                venues={boardVenues}
-                defaultTitle={t('board.defaultTitle')}
-              />
-            </div>
-          )}
+
         </motion.div>
 
         {/* AI-Powered Results */}
         <div className="p-4">
-          {/* AI Progress + Realtime Context */}
-          <div className="flex items-center gap-2 mb-3">
-            <AIProgressIndicator variant="inline" className="flex-shrink-0" />
-          </div>
-          
           {/* Active Situational Category Banner */}
           {categoryData && (
             <motion.div
@@ -353,7 +322,7 @@ const Results = () => {
 
           {/* AIVenueCard Components with staggered animation */}
           <div className="space-y-6">
-            {recommendations.map((recommendation, index) => {
+            {visibleRecommendations.map((recommendation, index) => {
               const isQualityVerified = (recommendation as any).qualityVerified === true;
               const qualityRank = (recommendation as any).qualityRank as number | undefined;
               const isTop3 = isQualityVerified && qualityRank !== undefined && qualityRank <= 3;
@@ -407,65 +376,29 @@ const Results = () => {
             </div>
           )}
 
-          {/* Bottom Actions */}
-          <motion.div 
+          {/* The next step stays simple: start over or optionally deepen the profile. */}
+          <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.6 }}
             className="mt-8 space-y-3"
           >
             {isFromSmartPlanning ? (
-              <>
-                <Button
-                  onClick={handleBackNavigation}
-                  variant="outline"
-                  className="w-full border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/30"
-                >
-                  <Users className="w-4 h-4 mr-2" />
-                  Continue Planning Together
-                </Button>
-                {smartPlanningState.compatibilityScore && (
-                  <div className="text-center text-sm text-muted-foreground">
-                    Compatibility Score: {Math.round(smartPlanningState.compatibilityScore * 100)}%
-                  </div>
-                )}
-              </>
+              <Button onClick={handleBackNavigation} variant="outline" className="w-full">
+                <Users className="w-4 h-4 mr-2" />
+                {t('results.continueTogether')}
+              </Button>
             ) : (
               <>
-                <Button
-                  onClick={() => navigate('/preferences')}
-                  variant="outline"
-                  className="w-full border-purple-200 dark:border-purple-800 text-purple-700 dark:text-purple-300 hover:bg-purple-50 dark:hover:bg-purple-950/30"
-                >
+                <Button onClick={() => navigate('/home')} className="w-full">
                   <Sparkles className="w-4 h-4 mr-2" />
-                  Empfehlungen verbessern
+                  {t('results.newMood')}
                 </Button>
-                <Button
-                  onClick={() => navigate('/welcome')}
-                  className="w-full bg-gradient-to-r from-purple-600 to-blue-600 text-white hover:opacity-90"
-                >
-                  Neue Suche starten
+                <Button onClick={() => navigate('/welcome')} variant="ghost" className="w-full">
+                  {t('results.completeProfile')}
                 </Button>
               </>
             )}
-          </motion.div>
-
-          {/* AI Learning Notice */}
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.7 }}
-            className="mt-6 bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-lg p-4"
-          >
-            <div className="flex items-start gap-3">
-              <Sparkles className="w-5 h-5 text-blue-600 dark:text-blue-400 mt-0.5 flex-shrink-0" />
-              <div>
-                <h4 className="font-semibold text-blue-900 dark:text-blue-100 mb-1">KI lernt mit</h4>
-                <p className="text-sm text-blue-800 dark:text-blue-200">
-                  Dein Feedback auf diese Venues hilft der KI, deine Präferenzen besser zu verstehen und zukünftige Empfehlungen zu verbessern.
-                </p>
-              </div>
-            </div>
           </motion.div>
         </div>
       </div>

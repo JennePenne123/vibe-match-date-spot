@@ -69,7 +69,7 @@ const AIVenueCard: React.FC<AIVenueCardProps> = ({
   travelInfo
 }) => {
 
-  const [showDetails, setShowDetails] = useState(false);
+  const [showDetails, setShowDetails] = useState(true);
   const [userFeedback, setUserFeedback] = useState<FeedbackType | null>(null);
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -258,16 +258,7 @@ const AIVenueCard: React.FC<AIVenueCardProps> = ({
               </div>
             )}
 
-            {/* AI Confidence summary line */}
-            <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground">
-              <Brain className="w-3 h-3 text-primary" />
-              <span>
-                KI-Sicherheit: <span className={`font-semibold ${confPercent >= 70 ? 'text-emerald-600 dark:text-emerald-400' : confPercent >= 40 ? 'text-amber-600 dark:text-amber-400' : 'text-red-500'}`}>{confPercent}%</span>
-                {match_factors?.learned_weights_applied && (
-                  <span className="ml-1 text-primary">• Personalisiert</span>
-                )}
-              </span>
-            </div>
+
           </div>
         </CardHeader>
 

@@ -18,6 +18,7 @@ import { ThemeToggle } from '@/components/ThemeToggle'
 import { useFeatureFlag } from '@/hooks/useFeatureFlag'
 import { Button } from '@/components/ui/button'
 import { useTranslation } from 'react-i18next'
+import { isHomeConciergeOptedIn } from '@/lib/experienceSettings'
 const AIConcierge = lazy(() => import('@/components/AIConcierge'))
 
 // Tab order for directional slide
@@ -51,7 +52,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
   const isHomePage = location.pathname === '/' || location.pathname === '/index' || location.pathname === '/home'
 
   const { enabled: conciergeEnabled } = useFeatureFlag('ai_concierge')
-  const concierge = isHomePage && conciergeEnabled ? (
+  const concierge = isHomePage && conciergeEnabled && isHomeConciergeOptedIn() ? (
     <Suspense fallback={null}>
       <AIConcierge />
     </Suspense>

@@ -272,7 +272,7 @@ const Preferences = () => {
   const initialStep = parseInt(searchParams.get('step') || '0', 10);
   const focusLocation = searchParams.get('focus') === 'location';
   const { t } = useTranslation();
-  const { updateCuisines, updateVibes, updateUserLocation } = useApp();
+  const { updateCuisines, updateVibes, updateUserLocation, generateRecommendations } = useApp();
   const { user } = useAuth();
 
   // Funnel: track entry into the preferences wizard
@@ -612,11 +612,17 @@ const Preferences = () => {
   };
 
   const handleSave = async () => {
+    if (isSaving) return;
+    setIsSaving(true);
     updateCuisines(selectedCuisines);
     updateVibes(selectedVibes);
-    if (user) {
-      setIsSaving(true);
-      try {
+
+    const locationOverride = homeLatitude && homeLongitude
+      ? { latitude: homeLatitude, longitude: homeLongitude, address: homeAddress || undefined }
+      : undefined;
+
+    try {
+      if (user) {
         const { data: authData, error: authError } = await supabase.auth.getUser();
         if (authError || !authData.user) throw authError || new Error('Not authenticated');
         const currentUserId = authData.user.id;
@@ -635,7 +641,6 @@ const Preferences = () => {
             occasion: selectedOccasion,
             mood: selectedMood,
             priority_weights: priorityWeights,
-            // Per-category answers + weights, so they come back after a restart.
             category_answers: (() => {
               if (answersRef.current) saveCategoryAnswers(situationalCategory?.id ?? null, answersRef.current);
               return getAllCategoryAnswers();
@@ -653,10 +658,6 @@ const Preferences = () => {
           await initializePreferenceVectors(user.id, { cuisines: selectedCuisines, vibes: selectedVibes, priceRange: selectedPriceRange, times: selectedTimePreferences, dietary: selectedDietary });
         } catch (e) { console.error('Failed to initialize preference vectors:', e); }
         try { const { awardPoints } = await import('@/services/awardPointsService'); await awardPoints('preferences_set'); } catch (e) { console.error('Failed to award preferences points:', e); }
-        // Sync location to global app state so planner/recommendations use the new city
-        if (homeLatitude && homeLongitude) {
-          updateUserLocation({ latitude: homeLatitude, longitude: homeLongitude, address: homeAddress || undefined });
-        }
         toast({ title: t('preferences.prefsSaved'), description: t('preferences.prefsSavedDesc') });
         void trackFunnelStep({
           stepKey: 'preferences_page',
@@ -669,20 +670,34 @@ const Preferences = () => {
             hasLocation: !!(homeLatitude && homeLongitude),
           },
         });
-      } catch (error) {
-        console.error('Error saving preferences:', error);
-        // Keep the per-category answers alive via the retrying background queue.
-        if (user) queueProfileSave(user.id, getAllCategoryAnswers());
-        void trackFunnelStep({
-          stepKey: 'preferences_page',
-          stepIndex: 5,
-          action: 'error',
-          metadata: { message: error instanceof Error ? error.message : 'unknown' },
-        });
-        toast({ variant: 'destructive', title: t('preferences.prefsError'), description: t('preferences.prefsErrorDesc') });
-      } finally { setIsSaving(false); }
+      }
+
+      if (locationOverride) updateUserLocation(locationOverride);
+      await generateRecommendations({
+        cuisines: selectedCuisines,
+        vibes: selectedVibes,
+        location: locationOverride,
+      });
+      void trackFunnelStep({
+        stepKey: 'results_reached',
+        stepIndex: 7,
+        action: 'completed',
+        metadata: { via: 'focused_preferences_flow' },
+      });
+      navigate('/results');
+    } catch (error) {
+      console.error('Error saving preferences:', error);
+      if (user) queueProfileSave(user.id, getAllCategoryAnswers());
+      void trackFunnelStep({
+        stepKey: 'preferences_page',
+        stepIndex: 5,
+        action: 'error',
+        metadata: { message: error instanceof Error ? error.message : 'unknown' },
+      });
+      toast({ variant: 'destructive', title: t('preferences.prefsError'), description: t('preferences.prefsErrorDesc') });
+    } finally {
+      setIsSaving(false);
     }
-    navigate(isOnboarding ? '/home' : '/friends');
   };
 
   // Data definitions
@@ -823,7 +838,7 @@ const Preferences = () => {
               </Button>
             ) : (
               <OfflineGuardButton onClick={handleSave} disabled={isSaving} className="flex-1 h-10 font-semibold text-sm">
-                {isSaving ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />{t('preferences.saving')}</> : <><Save className="w-4 h-4 mr-2" />{t('preferences.findDates') || 'Speichern & weiter'}</>}
+                {isSaving ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />{t('preferences.findingMatches')}</> : <><Save className="w-4 h-4 mr-2" />{t('preferences.findDates')}</>}
               </OfflineGuardButton>
             )}
           </div>

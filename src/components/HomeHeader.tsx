@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
-import { PointsIndicator } from '@/components/profile/PointsIndicator';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { AppUser } from '@/types/app';
 import { getUserAvatar, getFallbackAvatar } from '@/utils/typeHelpers';
@@ -49,7 +48,6 @@ const HomeHeader = ({ user, displayName, firstName }: HomeHeaderProps) => {
         </div>
       </div>
       <div className="flex items-center gap-1 shrink-0">
-        <PointsIndicator />
         <ThemeToggle />
       </div>
     </div>

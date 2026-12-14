@@ -48,7 +48,11 @@ interface AppContextType {
   updateArea: (area: string) => void;
   updateInvitedFriends: (friends: string[]) => void;
   updateVenues: (venues: Venue[]) => void;
-  generateRecommendations: () => Promise<void>;
+  generateRecommendations: (overrides?: {
+    cuisines?: string[];
+    vibes?: string[];
+    location?: UserLocation | null;
+  }) => Promise<void>;
   resetState: () => void;
   requestLocation: () => Promise<void>;
   updateUserLocation: (location: UserLocation) => void;
@@ -281,14 +285,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  const generateRecommendations = async () => {
+  const generateRecommendations = async (overrides?: {
+    cuisines?: string[];
+    vibes?: string[];
+    location?: UserLocation | null;
+  }) => {
     setAppState(prev => ({ ...prev, isLoading: true }));
-    
+
+    const selectedCuisines = overrides?.cuisines ?? appState.selectedCuisines;
+    const selectedVibes = overrides?.vibes ?? appState.selectedVibes;
+
     try {
-      // If no location in state, try to load from user preferences
-      let location = appState.userLocation;
+      // Explicit overrides keep the direct fast path from reading stale React state.
+      let location = overrides?.location !== undefined ? overrides.location : appState.userLocation;
       const { data: { user } } = await supabase.auth.getUser();
-      
+
       if (!location && user) {
         console.log('📍 No location in state, loading from user preferences...');
         const { data: prefs } = await supabase
@@ -296,7 +307,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           .select('home_latitude, home_longitude, home_address')
           .eq('user_id', user.id)
           .single();
-        
+
         if (prefs?.home_latitude && prefs?.home_longitude) {
           location = {
             latitude: prefs.home_latitude,
@@ -318,8 +329,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           : null) || null;
 
       console.log('Generating recommendations with:', {
-        cuisines: appState.selectedCuisines,
-        vibes: appState.selectedVibes,
+        cuisines: selectedCuisines,
+        vibes: selectedVibes,
         area: appState.selectedArea,
         situationalCategoryId,
         secondaryCategoryId,
@@ -352,8 +363,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (venues.length === 0) {
         console.log('⚠️ Falling back to stored venues');
         venues = await fetchFallbackVenues(
-          appState.selectedCuisines,
-          appState.selectedVibes,
+          selectedCuisines,
+          selectedVibes,
           location ? { latitude: location.latitude, longitude: location.longitude } : undefined,
           situationalCategoryId,
           secondaryCategoryId,
@@ -362,18 +373,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       console.log(`Returning ${venues.length} venues`);
 
-      setAppState(prev => ({ 
-        ...prev, 
+      setAppState(prev => ({
+        ...prev,
         venues,
-        isLoading: false 
+        isLoading: false
       }));
     } catch (error) {
       console.error('Error generating recommendations:', error);
-      
-      setAppState(prev => ({ 
-        ...prev, 
+
+      setAppState(prev => ({
+        ...prev,
         venues: [],
-        isLoading: false 
+        isLoading: false
       }));
     }
   };

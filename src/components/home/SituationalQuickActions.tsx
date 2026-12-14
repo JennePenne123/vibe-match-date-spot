@@ -3,24 +3,23 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { Card, CardContent } from '@/components/ui/card';
-import { ArrowRight, User, Users, UsersRound } from 'lucide-react';
+import { ArrowRight, User, Users } from 'lucide-react';
 import { SITUATIONAL_CATEGORIES, type SituationalCategoryId } from '@/lib/situationalCategories';
 import CategoryIcon from '@/components/category/CategoryIcon';
 import { cn } from '@/lib/utils';
 
-type PlanMode = 'solo' | 'single' | 'group';
+type PlanMode = 'solo' | 'single';
 
 const MODES: { id: PlanMode; icon: React.ElementType; labelKey: string }[] = [
-  { id: 'solo', icon: User, labelKey: 'home.situational.modeSolo' },
   { id: 'single', icon: Users, labelKey: 'home.situational.modeDuo' },
-  { id: 'group', icon: UsersRound, labelKey: 'home.situational.modeGroup' },
+  { id: 'solo', icon: User, labelKey: 'home.situational.modeSolo' },
 ];
 
 /**
  * Home Quick-Action grid for situational planning.
- * A mode switch (Solo / Duo / Group) decides where the category leads:
- * solo goes straight to the preferences flow, duo/group open the planner
- * with the matching step pre-selected. The category stays an ephemeral
+ * A mode switch (Duo / Solo) decides where the category leads:
+ * solo goes straight to the short preferences flow, duo opens the planner
+ * with partner selection pre-selected. The category stays an ephemeral
  * session filter (NOT persisted to user prefs).
  */
 const SituationalQuickActions: React.FC = () => {

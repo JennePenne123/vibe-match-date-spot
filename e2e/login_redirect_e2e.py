@@ -6,8 +6,8 @@ login scenario can be verified deterministically:
 
   1. pending group invite  -> /join-group?token=...
   2. admin / venue partner -> /partner
-  3. onboarding incomplete -> /welcome
-  4. regular user          -> /home (or /mood without a mood check-in today)
+  3. onboarding incomplete -> /home (detailed setup is optional later)
+  4. regular user          -> /home, regardless of the daily mood check-in
 
 Run with:  python3 e2e/login_redirect_e2e.py
 """
@@ -178,12 +178,12 @@ async def main():
             expected="/partner",
         ),
         dict(
-            name="incomplete-onboarding-to-welcome",
+            name="incomplete-onboarding-to-home",
             roles=[],
             preferences=EMPTY_PREFS,
             group_token=None,
             mood_today=True,
-            expected="/welcome",
+            expected="/home",
         ),
         dict(
             name="regular-user-to-home",
@@ -194,12 +194,12 @@ async def main():
             expected="/home",
         ),
         dict(
-            name="regular-user-without-mood-to-mood",
+            name="regular-user-without-mood-to-home",
             roles=[],
             preferences=COMPLETE_PREFS,
             group_token=None,
             mood_today=False,
-            expected="/mood",
+            expected="/home",
         ),
     ]
 

@@ -37,8 +37,9 @@ interface ProfileHeaderProps {
 const ProfileHeader = ({
   user, displayName, displayEmail, isEditing, editedName, editedEmail,
   onEditedNameChange, onEditedEmailChange, onEditToggle, onSave, onCancel, onAvatarUpdate,
-  level = 1, totalPoints = 0, premiumUntil, newestBadge
+  level, totalPoints, premiumUntil, newestBadge
 }: ProfileHeaderProps) => {
+  const hasGamification = typeof level === 'number' || typeof totalPoints === 'number' || !!newestBadge;
   const badgeDef = newestBadge ? BADGE_DEFINITIONS[newestBadge] : undefined;
   const BadgeLucide = badgeDef
     ? icons[(badgeDef.lucideIcon.split('-').map(s => s.charAt(0).toUpperCase() + s.slice(1)).join('')) as keyof typeof icons]
@@ -129,7 +130,7 @@ const ProfileHeader = ({
                 <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={handleFileChange} className="hidden" />
               </>
             )}
-            {!isEditing && badgeDef && BadgeLucide && (
+            {!isEditing && hasGamification && badgeDef && BadgeLucide && (
               <Tooltip>
                 <TooltipTrigger asChild>
                   <div className={`absolute -bottom-1 -right-1 z-20 rounded-full p-2 border-2 border-card shadow-lg ${badgeDef.bg} backdrop-blur-sm`}>
@@ -158,16 +159,22 @@ const ProfileHeader = ({
           ) : (
             <div className="text-center">
               <h2 className="text-2xl font-bold text-foreground mb-1">{displayName}</h2>
-              <div className="flex justify-center mb-3">
-                <PremiumBadge premiumUntil={premiumUntil} size="md" />
-              </div>
+              {premiumUntil && (
+                <div className="flex justify-center mb-3">
+                  <PremiumBadge premiumUntil={premiumUntil} size="md" />
+                </div>
+              )}
               <div className="flex items-center justify-center gap-2 flex-wrap">
-                <Badge variant="secondary" className="bg-primary/15 text-primary border-primary/20 px-3 py-1 text-xs font-semibold">
-                  Level {safeLevel}
-                </Badge>
-                <Badge variant="secondary" className="bg-accent/15 text-accent border-accent/20 px-3 py-1 text-xs">
-                  {safeTotalPoints.toLocaleString()} pts
-                </Badge>
+                {hasGamification && (
+                  <>
+                    <Badge variant="secondary" className="bg-primary/15 text-primary border-primary/20 px-3 py-1 text-xs font-semibold">
+                      Level {safeLevel}
+                    </Badge>
+                    <Badge variant="secondary" className="bg-accent/15 text-accent border-accent/20 px-3 py-1 text-xs">
+                      {safeTotalPoints.toLocaleString()} pts
+                    </Badge>
+                  </>
+                )}
                 {memberSince && (
                   <Badge variant="outline" className="border-border/50 text-muted-foreground px-3 py-1 text-xs">
                     <Calendar className="w-3 h-3 mr-1" />

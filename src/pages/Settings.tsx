@@ -21,7 +21,8 @@ import {
 } from '@/components/ui/accordion';
 import { 
   ArrowLeft, Lock, Trash2, Shield, Loader2, Check, PauseCircle, 
-  Bell, Mail, Download, ExternalLink, FileText, Scale, HelpCircle, MessageCircle, Brain, Cookie, MapPin
+  Bell, Mail, Download, ExternalLink, FileText, Scale, HelpCircle, MessageCircle, Brain, Cookie, MapPin,
+  Sparkles, Trophy, UsersRound, ChevronRight
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
@@ -32,6 +33,7 @@ import SupportTicketDialog from '@/components/support/SupportTicketDialog';
 import { openCookieSettings, clearConsent } from '@/lib/cookieConsent';
 import { PasskeyManager } from '@/components/auth/PasskeyManager';
 import { RecoveryCodesManager } from '@/components/auth/RecoveryCodesManager';
+import { isHomeConciergeOptedIn, setHomeConciergeOptIn } from '@/lib/experienceSettings';
 
 const TRACKING_OPT_OUT_KEY = 'hioutz_tracking_opt_out';
 
@@ -59,6 +61,7 @@ const Settings = () => {
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [deleteConfirmChecked, setDeleteConfirmChecked] = useState(false);
   const [trackingOptOut, setTrackingOptOut] = useState(() => localStorage.getItem(TRACKING_OPT_OUT_KEY) === 'true');
+  const [homeConcierge, setHomeConcierge] = useState(isHomeConciergeOptedIn);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -237,6 +240,43 @@ const Settings = () => {
         <div className="p-4 space-y-4">
           {/* Language Selector */}
           <LanguageSelector />
+
+          {/* Secondary features stay available without crowding the core flow. */}
+          <Card className="bg-card border-border">
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-base text-foreground">
+                <Sparkles className="w-4 h-4 text-primary" />
+                {t('settings.moreFeatures')}
+              </CardTitle>
+              <CardDescription className="text-xs">{t('settings.moreFeaturesDesc')}</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-1">
+              {[
+                { path: '/ai-insights', label: t('settings.aiInsights'), icon: Brain },
+                { path: '/rewards', label: t('settings.rewards'), icon: Trophy },
+                { path: '/group-dates', label: t('settings.groupDates'), icon: UsersRound },
+              ].map(({ path, label, icon: Icon }) => (
+                <Button key={path} variant="ghost" className="w-full justify-between px-2" onClick={() => navigate(path)}>
+                  <span className="flex items-center gap-2 text-sm"><Icon className="w-4 h-4 text-primary" />{label}</span>
+                  <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                </Button>
+              ))}
+              <Separator className="my-3" />
+              <div className="flex items-center justify-between gap-4 px-2 py-2">
+                <div className="space-y-0.5">
+                  <p className="text-sm font-medium text-foreground">{t('settings.homeConcierge')}</p>
+                  <p className="text-xs text-muted-foreground">{t('settings.homeConciergeDesc')}</p>
+                </div>
+                <Switch
+                  checked={homeConcierge}
+                  onCheckedChange={(checked) => {
+                    setHomeConcierge(checked);
+                    setHomeConciergeOptIn(checked);
+                  }}
+                />
+              </div>
+            </CardContent>
+          </Card>
 
           {/* Account Info */}
           <Card className="bg-card border-border">
