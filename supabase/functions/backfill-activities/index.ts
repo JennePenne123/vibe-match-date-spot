@@ -12,6 +12,7 @@ import { corsHeaders } from '../_shared/cors.ts';
 const OVERPASS_MIRRORS = [
   'https://overpass-api.de/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
 ];
 
 const OVERPASS_USER_AGENT = 'HiOutz/1.0 (+https://hioutz.app)';
@@ -140,6 +141,8 @@ async function fetchOverpass(query: string, label: string): Promise<any> {
       clearTimeout(t);
       if (resp.ok) {
         const data = await resp.json();
+        // Mirrors answer 200 for bans too; only an elements array is a result.
+        if (!Array.isArray(data?.elements)) throw new Error('refused: no elements');
         console.log(`✅ overpass ${label}: mirror ok`, mirror, `(${data?.elements?.length ?? 0} elements)`);
         return data;
       }

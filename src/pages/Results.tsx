@@ -368,10 +368,10 @@ const Results = () => {
             <div className="text-center py-12">
               <div className="text-6xl mb-4">🔍</div>
               <h3 className="text-lg font-semibold text-foreground mb-2">
-                No recommendations found
+                {t('results.noVenuesTitle')}
               </h3>
               <p className="text-muted-foreground">
-                Try updating your preferences for better matches
+                {t('results.noVenuesDescAuth')}
               </p>
             </div>
           )}

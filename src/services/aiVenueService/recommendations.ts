@@ -138,7 +138,7 @@ const applyCuisineNarrowing = <T extends Record<string, any>>(
   return filtered.length > 0 ? filtered : venues;
 };
 
-const filterSituationalVenues = <T extends Record<string, any>>(
+export const filterSituationalVenues = <T extends Record<string, any>>(
   venues: T[],
   situationalCategoryId?: SituationalCategoryId | null,
   secondaryCategoryId?: SituationalCategoryId | null,
@@ -164,8 +164,9 @@ const filterSituationalVenues = <T extends Record<string, any>>(
     if (primaryCat.id !== 'food' || (secondaryCat && secondaryCat.id !== 'food')) return venues;
     const foodFiltered = venues.filter(v => passesFoodIntentFilter(toVenueLike(v)));
     console.log(`🍽️ FOOD INTENT FILTER (${sourceLabel}): ${venues.length} → ${foodFiltered.length}`);
-    // Safety net: never wipe the whole candidate set.
-    return foodFiltered.length > 0 ? foodFiltered : venues;
+    // No safety net here: showing a park or museum for a food intent is worse
+    // than an honest "nothing found" state.
+    return foodFiltered;
   }
 
   const filtered = venues.filter(v => passesSituationalHardFilter(primaryCat, toVenueLike(v), secondaryCat));

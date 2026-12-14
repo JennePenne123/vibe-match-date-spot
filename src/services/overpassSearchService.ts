@@ -409,38 +409,71 @@ export interface OverpassSearchResult {
   source: string;
 }
 
+// Global mirrors only: a regional mirror answers validly with zero elements elsewhere.
 const OVERPASS_MIRRORS = [
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
   'https://overpass-api.de/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
 ];
 
+/**
+ * Overpass mirrors answer HTTP 200 even when they refuse or fail a query
+ * (ban notice as JSON `{ error }`, runtime error as HTML). Only a body with
+ * an `elements` array is a real answer; everything else returns null.
+ */
+export function parseOverpassBody(body: string): { elements: any[] } | null {
+  try {
+    const data = JSON.parse(body);
+    return Array.isArray(data?.elements) ? data : null;
+  } catch {
+    return null;
+  }
+}
+
 async function fetchWithMirrorRotation(query: string): Promise<any> {
+  // A mirror with partial coverage answers validly with zero elements, so an
+  // empty answer is only accepted once a second mirror confirms it.
+  let emptyAnswer: { elements: any[] } | null = null;
+  let emptyCount = 0;
+  // The user is waiting on the results screen: cap the whole rotation.
+  const deadline = Date.now() + 16000;
   for (const mirror of OVERPASS_MIRRORS) {
+    if (Date.now() >= deadline) break;
     try {
       console.log(`🗺️ OVERPASS CLIENT: Trying ${mirror}`);
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 15000);
+      const timeout = setTimeout(() => controller.abort(), 8000);
       const response = await fetch(mirror, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: `data=${encodeURIComponent(query)}`,
         signal: controller.signal,
       });
+      const body = await response.text();
       clearTimeout(timeout);
-      if (response.ok) {
-        console.log(`✅ OVERPASS CLIENT: Mirror ${mirror} succeeded`);
-        return await response.json();
+      if (!response.ok) {
+        console.warn(`⚠️ OVERPASS CLIENT: Mirror ${mirror} returned ${response.status}`);
+        continue;
       }
-      await response.text(); // consume body
-      console.warn(`⚠️ OVERPASS CLIENT: Mirror ${mirror} returned ${response.status}`);
-      if (response.status === 429 || response.status >= 500) continue;
-      throw new Error(`Overpass error: ${response.status}`);
+      const data = parseOverpassBody(body);
+      if (!data) {
+        console.warn(`⚠️ OVERPASS CLIENT: Mirror ${mirror} refused the query: ${body.slice(0, 120)}`);
+        continue;
+      }
+      if (data.elements.length > 0) {
+        console.log(`✅ OVERPASS CLIENT: Mirror ${mirror} succeeded`);
+        return data;
+      }
+      emptyAnswer = data;
+      emptyCount += 1;
+      if (emptyCount >= 2) return emptyAnswer;
     } catch (err: any) {
-      if (err.name === 'AbortError') { console.warn(`⚠️ OVERPASS CLIENT: ${mirror} timed out`); continue; }
-      if (err.message?.startsWith('Overpass error')) throw err;
+      console.warn(`⚠️ OVERPASS CLIENT: ${mirror} ${err?.name === 'AbortError' ? 'timed out' : 'failed'}`);
       continue;
     }
   }
+  if (emptyAnswer) return emptyAnswer;
   console.error('🔴 OVERPASS CLIENT: All mirrors failed');
   return null;
 }

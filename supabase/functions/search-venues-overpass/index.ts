@@ -10,8 +10,10 @@ import { checkRateLimitWithLogging, getRateLimitIdentifier, rateLimitResponse, R
 
 // Multiple free Overpass mirrors for failover
 const OVERPASS_MIRRORS = [
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
   'https://overpass-api.de/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
 ];
 
 // Map cuisine preferences to OSM cuisine tags
@@ -118,6 +120,11 @@ function buildOverpassQuery(
  */
 async function fetchWithMirrorRotation(query: string): Promise<any> {
   const errors: string[] = [];
+  // Mirrors answer 200 for bans and runtime errors, and a partial-coverage
+  // mirror answers validly with zero elements: accept an empty answer only
+  // once a second mirror confirms it.
+  let emptyAnswer: any = null;
+  let emptyCount = 0;
 
   for (const mirror of OVERPASS_MIRRORS) {
     try {
@@ -134,9 +141,22 @@ async function fetchWithMirrorRotation(query: string): Promise<any> {
       clearTimeout(timeout);
 
       if (response.ok) {
-        const data = await response.json();
-        console.log(`✅ OVERPASS: Mirror ${mirror} succeeded`);
-        return data;
+        const body = await response.text();
+        let data: any = null;
+        try { data = JSON.parse(body); } catch { /* HTML error page */ }
+        if (!Array.isArray(data?.elements)) {
+          errors.push(`${mirror}: refused (${body.slice(0, 80)})`);
+          console.warn(`⚠️ OVERPASS: Mirror ${mirror} refused the query`);
+          continue;
+        }
+        if (data.elements.length > 0) {
+          console.log(`✅ OVERPASS: Mirror ${mirror} succeeded`);
+          return data;
+        }
+        emptyAnswer = data;
+        emptyCount += 1;
+        if (emptyCount >= 2) return emptyAnswer;
+        continue;
       }
 
       // Consume body to avoid resource leak
@@ -162,6 +182,8 @@ async function fetchWithMirrorRotation(query: string): Promise<any> {
       continue;
     }
   }
+
+  if (emptyAnswer) return emptyAnswer;
 
   // All mirrors failed — return fallback signal instead of throwing
   console.error(`🔴 OVERPASS: All mirrors failed: ${errors.join(' | ')}`);

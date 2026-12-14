@@ -320,3 +320,23 @@ describe('recommendations.ts', () => {
     });
   });
 });
+
+describe('food intent never falls back to non-food venues', () => {
+  it('returns nothing when only parks and museums are available', async () => {
+    const { filterSituationalVenues } = await import('./recommendations');
+    const venues = [
+      { name: 'Zwinger', cuisine_type: 'Park', tags: ['park'] },
+      { name: 'Kleinbahnmuseum', cuisine_type: 'Museum', tags: ['museum'] },
+    ];
+    expect(filterSituationalVenues(venues, 'food', null, 'test')).toEqual([]);
+  });
+
+  it('keeps restaurants and drops the park', async () => {
+    const { filterSituationalVenues } = await import('./recommendations');
+    const venues = [
+      { name: 'Zwinger', cuisine_type: 'Park', tags: ['park'] },
+      { name: 'Trattoria Roma', cuisine_type: 'Italian', tags: ['restaurant', 'italian'] },
+    ];
+    expect(filterSituationalVenues(venues, 'food', null, 'test').map(v => v.name)).toEqual(['Trattoria Roma']);
+  });
+});

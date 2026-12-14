@@ -158,6 +158,8 @@ async function fetchOverpass(query: string, label: string): Promise<any[] | null
         clearTimeout(t);
         if (resp.ok) {
           const data = await resp.json();
+          // Mirrors answer 200 for bans too; only an elements array is a result.
+          if (!Array.isArray(data?.elements)) throw new Error('refused: no elements');
           // Erfolgreichen Mirror für den nächsten Aufruf bevorzugen.
           mirrorCursor = (mirrorCursor + i) % total;
           noteMirror(mirror, 'ok');
