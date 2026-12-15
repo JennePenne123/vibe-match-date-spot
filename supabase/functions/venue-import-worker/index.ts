@@ -18,10 +18,18 @@ const OVERPASS_MIRRORS = [
   'https://overpass.kumi.systems/api/interpreter',
   'https://overpass-api.de/api/interpreter',
   'https://overpass.private.coffee/api/interpreter',
-  'https://overpass.osm.jp/api/interpreter',
   'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
   'https://overpass.osm.ch/api/interpreter',
 ];
+// Regionale Mirrors enthalten nur die Daten eines Landes und antworten für
+// alle anderen Gebiete mit einer leeren (aber gültigen) Liste. Sie dürfen
+// deshalb nur für Aufträge in ihrem Land genutzt werden.
+const REGIONAL_MIRRORS: Record<string, string> = {
+  'https://overpass.osm.ch/api/interpreter': 'CH',
+};
+const mirrorsForCountry = (country: string) =>
+  OVERPASS_MIRRORS.filter((m) => !REGIONAL_MIRRORS[m] || REGIONAL_MIRRORS[m] === country.toUpperCase());
+let activeMirrors: string[] = mirrorsForCountry('');
 const OVERPASS_USER_AGENT = 'HiOutz/1.0 (+https://hioutz.app)';
 const REQUEST_DELAY_MS = 1_200;
 const RUN_BUDGET_MS = 30_000;
@@ -141,11 +149,11 @@ async function fetchArea(
 // Alle Mirrors der Reihe nach (rotierender Start), zwei Runden mit
 // wachsender Wartezeit. Überlastungs-Codes (429/504/503) sind normal.
 async function fetchOverpass(query: string, label: string): Promise<any[] | null> {
-  const total = OVERPASS_MIRRORS.length;
+  const total = activeMirrors.length;
   const rounds = 2;
   for (let round = 0; round < rounds; round++) {
     for (let i = 0; i < total; i++) {
-      const mirror = OVERPASS_MIRRORS[(mirrorCursor + i) % total];
+      const mirror = activeMirrors[(mirrorCursor + i) % total];
       try {
         const ctrl = new AbortController();
         const t = setTimeout(() => ctrl.abort(), 25_000);
@@ -506,6 +514,7 @@ Deno.serve(async (req) => {
       .update({ status: 'running', started_at: job.started_at ?? now.toISOString() })
       .eq('id', job.id);
 
+    activeMirrors = mirrorsForCountry(String(job.country ?? ''));
     const tags = CATEGORY_TAGS[job.category as CategoryId] ?? [];
     const radiusM = Number(job.radius_km) * 1000;
     const deadline = Date.now() + RUN_BUDGET_MS;
