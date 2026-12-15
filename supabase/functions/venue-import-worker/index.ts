@@ -148,15 +148,17 @@ async function fetchArea(
 
 // Alle Mirrors der Reihe nach (rotierender Start), zwei Runden mit
 // wachsender Wartezeit. Überlastungs-Codes (429/504/503) sind normal.
-async function fetchOverpass(query: string, label: string): Promise<any[] | null> {
+async function fetchOverpass(
+  query: string, label: string, opts: { rounds?: number; timeoutMs?: number } = {},
+): Promise<any[] | null> {
   const total = activeMirrors.length;
-  const rounds = 2;
+  const rounds = opts.rounds ?? 2;
   for (let round = 0; round < rounds; round++) {
     for (let i = 0; i < total; i++) {
       const mirror = activeMirrors[(mirrorCursor + i) % total];
       try {
         const ctrl = new AbortController();
-        const t = setTimeout(() => ctrl.abort(), 25_000);
+        const t = setTimeout(() => ctrl.abort(), opts.timeoutMs ?? 25_000);
         const resp = await fetch(mirror, {
           method: 'POST',
           headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': OVERPASS_USER_AGENT },
@@ -458,6 +460,36 @@ Deno.serve(async (req) => {
       authorized = true;
     }
 
+    // --- Mirror-Diagnose: prüft jede Quelle mit einer Mini-Abfrage, ohne zu importieren ---
+    if ((body as Record<string, unknown>).diagnose) {
+      const q = '[out:json][timeout:20];node["amenity"="nightclub"](around:5000,52.2799,8.0472);out body;';
+      const probe = async (url: string, init: RequestInit) => {
+        const started = Date.now();
+        try {
+          const ctrl = new AbortController();
+          const t = setTimeout(() => ctrl.abort(), 20_000);
+          const resp = await fetch(url, { ...init, signal: ctrl.signal });
+          clearTimeout(t);
+          const text = await resp.text();
+          let elements: number | null = null;
+          try { elements = JSON.parse(text)?.elements?.length ?? null; } catch { /* kein JSON */ }
+          return { url, status: resp.status, ms: Date.now() - started, elements, head: text.slice(0, 300) };
+        } catch (err) {
+          return { url, error: err instanceof Error ? err.message : String(err), ms: Date.now() - started };
+        }
+      };
+      const post = {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': OVERPASS_USER_AGENT },
+        body: `data=${encodeURIComponent(q)}`,
+      };
+      const results = await Promise.all([
+        probe('https://postman-echo.com/headers', { headers: { 'User-Agent': OVERPASS_USER_AGENT } }),
+        ...OVERPASS_MIRRORS.map((m) => probe(m, post)),
+      ]);
+      return json({ diagnose: true, results });
+    }
+
     // --- Pause guard at every entry point ---
     if (control?.paused) {
       return json({ skipped: 'paused', reason: control.paused_reason ?? null });
@@ -515,6 +547,26 @@ Deno.serve(async (req) => {
       .eq('id', job.id);
 
     activeMirrors = mirrorsForCountry(String(job.country ?? ''));
+
+    // --- Vorab-Check: antwortet überhaupt eine Quelle? ---
+    // Sind alle Mirrors gestört, bleibt die Warteschlange unangetastet: keine
+    // verbrauchten Versuche, keine übersprungenen Tags. Der stündliche Cron
+    // versucht es erneut und setzt automatisch fort, sobald eine Quelle antwortet.
+    mirrorStats = {};
+    const probe = await fetchOverpass(
+      `[out:json][timeout:10];node["amenity"="cinema"](around:1500,${Number(job.latitude)},${Number(job.longitude)});out ids;`,
+      'health-probe', { rounds: 1, timeoutMs: 12_000 },
+    );
+    if (probe === null) {
+      audit({
+        event_type: 'mirrors_down', severity: 'error',
+        message: 'Keine Overpass-Quelle erreichbar – Lauf ausgesetzt',
+        details: { mirrors: mirrorStats },
+      });
+      await flushAudit();
+      await releaseLease();
+      return json({ skipped: 'mirrors_down', mirrors: mirrorStats });
+    }
     const tags = CATEGORY_TAGS[job.category as CategoryId] ?? [];
     const radiusM = Number(job.radius_km) * 1000;
     const deadline = Date.now() + RUN_BUDGET_MS;

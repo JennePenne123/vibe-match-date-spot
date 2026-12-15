@@ -43,6 +43,7 @@ const SEVERITY_STYLE: Record<string, string> = {
 
 const EVENT_LABEL: Record<string, string> = {
   overpass_unreachable: 'Datenquelle nicht erreichbar',
+  mirrors_down: 'Alle Datenquellen gestört – Lauf ausgesetzt',
   tag_skipped: 'Ortstyp übersprungen',
   tag_processed: 'Ortstyp verarbeitet',
   upsert_failed: 'Speichern fehlgeschlagen',

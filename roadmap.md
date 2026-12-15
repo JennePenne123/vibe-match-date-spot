@@ -7,6 +7,8 @@
 - [ ] **Speisekarten aktuell halten** – Hinweis auf veraltete Menüdaten (>90 Tage) und Nutzer-Meldungen sind live; offen: Meldungen im Admin auswerten, Partner automatisch zur Aktualisierung anstupsen.
 
 ## In Arbeit
+- [ ] **Städte-Import abschließen (597 Aufträge)** – 287 neue Aufträge (41 deutsche Großstädte) plus 310 Wiederholungen für DE/AT/US, die leere Antworten der Schweizer Quelle erhalten hatten. Wartet darauf, dass die freien Overpass-Quellen wieder antworten (15.12. alle gestört); stündlicher Lauf setzt automatisch fort. Danach: Abschluss und übersprungene Ortstypen (`tag_skipped`) im Admin prüfen.
+- [ ] **Verlässliche OSM-Quelle** – öffentliche Overpass-Server sind für automatisierte Abfragen nur eingeschränkt gedacht; Alternative prüfen (z. B. Geofabrik-Auszüge oder eigener Overpass-Server).
 - [ ] **Wikimedia-Foto-Fallback auswerten** (Check in ein paar Tagen, ~Mitte nächster Woche): Trefferquote in `venue_photo_attempts` (Startwert 16.09.: 3 Treffer / 21 Fehlschläge). Falls Quote zu niedrig: Namenserkennung im Worker lockern.
 
 ## Erledigt (zur Referenz)
