@@ -73,6 +73,45 @@ export const getActiveVenuesByCategory = async (
   }
 };
 
+/**
+ * Fetch stored venues near a location whose cuisine matches any of the given
+ * ids (e.g. the picks of both people on a date link).
+ */
+export const getActiveVenuesByCuisines = async (
+  cuisines: string[],
+  limit: number = 80,
+  userLocation?: { latitude: number; longitude: number },
+  radiusKm: number = 15,
+) => {
+  const safe = cuisines.map(c => c.toLowerCase()).filter(c => /^[a-z_]{1,40}$/.test(c));
+  if (!safe.length) return [];
+
+  try {
+    let query = supabase
+      .from('venues')
+      .select('*')
+      .eq('is_active', true)
+      .or(safe.map(c => `cuisine_type.ilike.%${c}%`).join(','));
+
+    if (userLocation?.latitude && userLocation?.longitude) {
+      const latDelta = radiusKm / 111;
+      const lngDelta = radiusKm / (111 * Math.cos(userLocation.latitude * Math.PI / 180));
+      query = query
+        .gte('latitude', userLocation.latitude - latDelta)
+        .lte('latitude', userLocation.latitude + latDelta)
+        .gte('longitude', userLocation.longitude - lngDelta)
+        .lte('longitude', userLocation.longitude + lngDelta);
+    }
+
+    const { data, error } = await query.limit(limit);
+    if (error) throw error;
+    return filterBlockedVenues(data || []);
+  } catch (error) {
+    console.error('Error fetching cuisine venues:', error);
+    return [];
+  }
+};
+
 export const getActiveVenues = async (
   limit: number = 50,
   userLocation?: { latitude: number; longitude: number },

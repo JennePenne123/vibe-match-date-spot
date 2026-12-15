@@ -1,6 +1,7 @@
 # H!Outz Roadmap
 
 ## Offen / Warteschlange
+- [ ] **Date-Link nachschärfen** – Ersteller benachrichtigen, sobald das Date geantwortet hat (bisher nur Karte auf der Startseite); Date-Link in der Datenschutzerklärung erwähnen (Vorname + Auswahl des Dates, 7 Tage gültig).
 - [ ] **Weltweiter Venue-Import vorbereiten** – Top-100-Europa-Welle als nächste Ausbaustufe nach DACH; Städteliste, Länder-Handling, Budget/Kostenabschätzung und schrittweises Rollout planen.
 - [ ] **Google-Fotos für US-Venues (NYC & LA)** – Zurückgestellt: USA-Import auf Nutzerwunsch pausiert; vor einer USA-Erweiterung erneut freigeben lassen.
 
@@ -12,6 +13,7 @@
 - [ ] **Wikimedia-Foto-Fallback auswerten** (Check in ein paar Tagen, ~Mitte nächster Woche): Trefferquote in `venue_photo_attempts` (Startwert 16.09.: 3 Treffer / 21 Fehlschläge). Falls Quote zu niedrig: Namenserkennung im Worker lockern.
 
 ## Erledigt (zur Referenz)
+- [x] Date-Link: Ersteller wählt Stimmung, Date wählt ohne Konto über `/d/<code>`, beide sehen bis zu drei gemeinsame Vorschläge
 - [x] Fokussierter Kern-Flow: direkter Login/Home-Einstieg, Duo prominent, drei begründete Ergebnisse nach dem kurzen Solo-Flow, Nebenfunktionen optional unter Einstellungen
 - [x] DACH-Import für Essen, Kultur, Aktivität, Nightlife abgeschlossen (50 Städte, 65.348 aktive Orte)
 - [x] Neue Kategorien Wellness, Natur & Outdoor, Sport & Action importiert, gescored und in den Plan-a-Date-Flow integriert

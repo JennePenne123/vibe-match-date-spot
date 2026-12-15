@@ -12,6 +12,7 @@ import DateProposalsList from '@/components/date-planning/DateProposalsList';
 import DateProposalCreation from '@/components/date-planning/DateProposalCreation';
 import PartnerSelection from '@/components/date-planning/PartnerSelection';
 import SituationalQuickActions from '@/components/home/SituationalQuickActions';
+import DateLinkStatusCard from '@/components/home/DateLinkStatusCard';
 import { useToast } from '@/hooks/use-toast';
 import { useBreakpoint } from '@/hooks/use-mobile';
 import { useAutoLocationUpdate } from '@/hooks/useAutoLocation';
@@ -144,6 +145,10 @@ const HomeContent: React.FC = () => {
 
         <ErrorBoundary level="component" fallback={null}>
           <PendingInvitesCard />
+        </ErrorBoundary>
+
+        <ErrorBoundary level="component" fallback={null}>
+          <DateLinkStatusCard />
         </ErrorBoundary>
 
         <SituationalQuickActions />

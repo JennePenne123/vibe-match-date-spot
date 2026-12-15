@@ -18,8 +18,8 @@ const MODES: { id: PlanMode; icon: React.ElementType; labelKey: string }[] = [
 /**
  * Home Quick-Action grid for situational planning.
  * A mode switch (Duo / Solo) decides where the category leads:
- * solo goes straight to the short preferences flow, duo opens the planner
- * with partner selection pre-selected. The category stays an ephemeral
+ * solo goes straight to the short preferences flow, duo creates a date link
+ * (the planner with a H!Outz contact stays reachable from there). The category stays an ephemeral
  * session filter (NOT persisted to user prefs).
  */
 const SituationalQuickActions: React.FC = () => {
@@ -32,10 +32,8 @@ const SituationalQuickActions: React.FC = () => {
       navigate(`/preferences?category=${categoryId}`);
       return;
     }
-    try {
-      window.sessionStorage.setItem('hioutz-situational-category', categoryId);
-    } catch {}
-    navigate(`/plan-date?mode=${mode}`);
+    // Duo starts with a link: both pick their mood, no account needed for the date.
+    navigate(`/date-link/new?category=${categoryId}`);
   };
 
   return (

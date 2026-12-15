@@ -628,27 +628,45 @@ export const filterVenuesByPreferences = async (userId: string, venues: any[], s
 };
 
 // Enhanced collaborative preference filtering for two users
+/**
+ * One-off preference overrides for a single request (e.g. a date link where
+ * the invited person has no account). `user` is merged over the stored
+ * preferences, `partner` replaces the partner lookup entirely.
+ */
+export interface PreferenceOverrides {
+  user?: Record<string, any>;
+  partner?: Record<string, any>;
+}
+
 export const filterVenuesByCollaborativePreferences = async (
   userId: string, 
   partnerId: string, 
-  venues: any[]
+  venues: any[],
+  overrides?: PreferenceOverrides,
 ) => {
   try {
     // Pre-filter: remove delivery services and supermarkets
     const filteredVenues = venues.filter(v => !isBlockedVenue(v));
     console.log('🤝 COLLABORATIVE FILTER: Filtering', filteredVenues.length, 'venues (blocked', venues.length - filteredVenues.length, ') for users:', userId, 'and', partnerId);
     
-    const { data: userPrefs } = await supabase
+    const { data: storedUserPrefs } = await supabase
       .from('user_preferences')
       .select('*')
       .eq('user_id', userId)
       .single();
+    const userPrefs: any = overrides?.user
+      ? { ...(storedUserPrefs || {}), ...overrides.user }
+      : storedUserPrefs;
 
-    const { data: partnerPrefs } = await supabase
-      .from('user_preferences')
-      .select('*')
-      .eq('user_id', partnerId)
-      .single();
+    let partnerPrefs: any = overrides?.partner ?? null;
+    if (!partnerPrefs && partnerId) {
+      const { data } = await supabase
+        .from('user_preferences')
+        .select('*')
+        .eq('user_id', partnerId)
+        .single();
+      partnerPrefs = data;
+    }
 
     if (!userPrefs || !partnerPrefs) {
       console.log('⚠️ COLLABORATIVE FILTER: Missing preferences, using single user filter');

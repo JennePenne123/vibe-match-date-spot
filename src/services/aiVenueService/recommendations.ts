@@ -1,6 +1,6 @@
 import { calculateVenueAIScore, calculateConfidenceLevel } from './scoring';
-import { getActiveVenues, getActiveVenuesByCategory, getStoredAIScore } from './fetching';
-import { filterVenuesByPreferences, filterVenuesByCollaborativePreferences, AREA_VIBE_MAP, type SessionPriorityWeights } from './preferenceFiltering';
+import { getActiveVenues, getActiveVenuesByCategory, getActiveVenuesByCuisines, getStoredAIScore } from './fetching';
+import { filterVenuesByPreferences, filterVenuesByCollaborativePreferences, AREA_VIBE_MAP, type SessionPriorityWeights, type PreferenceOverrides } from './preferenceFiltering';
 import { calculateDistanceFromLocation } from './helperFunctions';
 import { getRealtimeContextScore } from './contextScoring';
 import { getRepeatProtectionModifier } from './repeatProtection';
@@ -217,7 +217,10 @@ export const getAIVenueRecommendations = async (
   priorityWeights?: SessionPriorityWeights,
   situationalCategoryId?: SituationalCategoryId | null,
   secondaryCategoryId?: SituationalCategoryId | null,
+  prefsOverride?: PreferenceOverrides,
 ): Promise<AIVenueRecommendation[]> => {
+  // A pair is either two accounts or one account plus a guest's one-off picks.
+  const isPair = Boolean(partnerId || prefsOverride?.partner);
   // A/B-Test-Zuweisung (deterministisch pro User)
   const experimentWeights = getScoringWeights(userId);
   const filterReportId = beginSituationalFilterRequest(
@@ -238,6 +241,27 @@ export const getAIVenueRecommendations = async (
       );
     }
     
+    // One-off picks (date link): the live sources and their cache are keyed
+    // to the stored profile, so top up with stored venues that match what
+    // either person asked for today.
+    if (prefsOverride && userLocation?.latitude && userLocation?.longitude) {
+      const picks = [
+        ...((prefsOverride.user?.preferred_cuisines as string[]) || []),
+        ...((prefsOverride.partner?.preferred_cuisines as string[]) || []),
+      ];
+      const isFoodIntent = !situationalCategoryId || situationalCategoryId === 'food';
+      const extra = !isFoodIntent
+        ? await getActiveVenuesByCategory(situationalCategoryId!, 80, userLocation)
+        : picks.length > 0
+          ? await getActiveVenuesByCuisines([...new Set(picks)], 80, userLocation)
+          : await getActiveVenues(80, userLocation, 10);
+      const seen = new Set((venues || []).map((v: any) => String(v.id ?? v.name).toLowerCase()));
+      venues = [
+        ...(venues || []),
+        ...extra.filter((v: any) => !seen.has(String(v.id ?? v.name).toLowerCase())),
+      ];
+    }
+
     // Fallback to database venues if all sources fail or no location
     if (!venues || venues.length === 0) {
       venues = await getActiveVenues(100, userLocation ? { latitude: userLocation.latitude, longitude: userLocation.longitude } : undefined);
@@ -248,8 +272,8 @@ export const getAIVenueRecommendations = async (
     }
 
     // Filter venues by preferences (now includes area-based scoring)
-    if (partnerId) {
-      venues = await filterVenuesByCollaborativePreferences(userId, partnerId, venues);
+    if (isPair) {
+      venues = await filterVenuesByCollaborativePreferences(userId, partnerId ?? '', venues, prefsOverride);
     } else {
       venues = await filterVenuesByPreferences(userId, venues, selectedArea, priorityWeights);
     }
@@ -263,16 +287,19 @@ export const getAIVenueRecommendations = async (
     const exploredCuisines = await getUserExploredCuisines(userId);
 
     // Fetch user preferences once (avoid N+1 queries)
-    const { data: userPrefs } = await supabase
+    const { data: storedUserPrefs } = await supabase
       .from('user_preferences')
       .select('*')
       .eq('user_id', userId)
-      .single();
+      .maybeSingle();
+    const userPrefs: any = prefsOverride?.user
+      ? { ...(storedUserPrefs || {}), ...prefsOverride.user }
+      : storedUserPrefs;
 
     // ── Collaborative: load the partner's preferences too, so every hard
     // filter below is computed as a compromise for ALL participants. ──
-    let partnerPrefs: any = null;
-    if (partnerId) {
+    let partnerPrefs: any = prefsOverride?.partner ?? null;
+    if (!partnerPrefs && partnerId) {
       const { data } = await supabase
         .from('user_preferences')
         .select('*')
@@ -407,7 +434,7 @@ export const getAIVenueRecommendations = async (
 
     // Make the compromise explainable in the results list
     storeGroupCompromise({
-      collaborative: Boolean(partnerId),
+      collaborative: isPair,
       groups: compromiseGroups.filter(g => g.strategy !== 'none'),
       vetoed: excludedCuisines,
     });
@@ -462,7 +489,7 @@ export const getAIVenueRecommendations = async (
       );
 
       // ── Pair-Friendly Scoring (Signal #16) ──
-      const pairResult = getPairFriendlyScoreModifier(venue, !!partnerId);
+      const pairResult = getPairFriendlyScoreModifier(venue, isPair);
 
       // ── Seasonal Specials (Signal #17) ──
       const seasonalResult = getSeasonalScoreModifier(
@@ -785,7 +812,7 @@ export const getAIVenueRecommendations = async (
         count: diverseRecommendations.length,
         top_score: diverseRecommendations[0]?.ai_score ?? null,
         situational_category: situationalCategoryId ?? null,
-        is_group: !!partnerId,
+        is_group: isPair,
       },
     });
 

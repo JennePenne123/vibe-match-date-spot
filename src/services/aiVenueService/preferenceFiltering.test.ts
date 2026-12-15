@@ -189,6 +189,25 @@ describe('preferenceFiltering', () => {
   });
 
   describe('filterVenuesByCollaborativePreferences', () => {
+    it("scores a guest's one-off picks without a partner account", async () => {
+      mockSingle.mockReset();
+      // Stored profile of the signed-in person — overridden by today's mood.
+      mockSingle.mockResolvedValueOnce({
+        data: { preferred_cuisines: ['French'], preferred_price_range: [], preferred_vibes: [] },
+        error: null,
+      });
+
+      const result = await filterVenuesByCollaborativePreferences('user-123', '', mockVenues, {
+        user: { preferred_cuisines: ['italian'], preferred_vibes: [] },
+        partner: { preferred_cuisines: ['italian'], preferred_vibes: ['casual'], preferred_price_range: null },
+      });
+
+      // Only the signed-in person's profile is read; the guest has none.
+      expect(mockSingle).toHaveBeenCalledTimes(1);
+      expect(result[0].name).toBe('Italian Bistro');
+      expect(result[0].sharedScore).toBeGreaterThan(0);
+    });
+
     it('should fall back to single user filter when partner prefs missing', async () => {
       // First call returns user prefs, second call returns null for partner
       mockSingle

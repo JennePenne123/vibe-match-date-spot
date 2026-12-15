@@ -801,6 +801,67 @@ export type Database = {
           },
         ]
       }
+      date_links: {
+        Row: {
+          area_label: string | null
+          category: string
+          created_at: string
+          creator_id: string
+          creator_mood: NonNullable<Json>
+          creator_name: string
+          expires_at: string
+          guest_mood: Json | null
+          guest_name: string | null
+          guest_submitted_at: string | null
+          id: string
+          latitude: number
+          longitude: number
+          results: Json | null
+          results_at: string | null
+          token: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          area_label?: string | null
+          category: string
+          created_at?: string
+          creator_id: string
+          creator_mood?: NonNullable<Json>
+          creator_name: string
+          expires_at?: string
+          guest_mood?: Json | null
+          guest_name?: string | null
+          guest_submitted_at?: string | null
+          id?: string
+          latitude: number
+          longitude: number
+          results?: Json | null
+          results_at?: string | null
+          token?: string
+          updated_at?: string
+        }
+        Update: {
+          area_label?: string | null
+          category?: string
+          created_at?: string
+          creator_id?: string
+          creator_mood?: NonNullable<Json>
+          creator_name?: string
+          expires_at?: string
+          guest_mood?: Json | null
+          guest_name?: string | null
+          guest_submitted_at?: string | null
+          id?: string
+          latitude?: number
+          longitude?: number
+          results?: Json | null
+          results_at?: string | null
+          token?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       date_planning_sessions: {
         Row: {
           ai_compatibility_score: number | null
@@ -2963,6 +3024,7 @@ export type Database = {
           total_runs_24h: number
         }[]
       }
+      get_date_link: { Args: { _token: string }; Returns: Json }
       get_duplicate_candidates: {
         Args: { _limit?: number }
         Returns: {
@@ -3078,6 +3140,16 @@ export type Database = {
           vibes?: string[]
         }
         Returns: boolean
+      }
+      submit_date_link_mood: {
+        Args: {
+          _cuisines: string[]
+          _guest_name: string
+          _token: string
+          _venue_types: string[]
+          _vibes: string[]
+        }
+        Returns: string
       }
       update_user_streak: {
         Args: {

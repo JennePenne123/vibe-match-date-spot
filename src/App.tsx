@@ -101,6 +101,8 @@ const PartnerStaff = lazy(() => import("./pages/partner/Staff"));
 const JoinStaff = lazy(() => import("./pages/JoinStaff"));
 const JoinGroup = lazy(() => import("./pages/JoinGroup"));
 const SharedBoard = lazy(() => import("./pages/SharedBoard"));
+const DateLink = lazy(() => import("./pages/DateLink"));
+const DateLinkNew = lazy(() => import("./pages/DateLinkNew"));
 const StaffScanner = lazy(() => import("./pages/staff/Scanner"));
 
 // Admin routes – lazy loaded
@@ -257,6 +259,8 @@ const App = () => (
                     <Route path="/join-staff" element={<LazyPageNoLayout><JoinStaff /></LazyPageNoLayout>} />
                     <Route path="/join-group" element={<LazyPageNoLayout><JoinGroup /></LazyPageNoLayout>} />
                     <Route path="/b/:slug" element={<LazyPageNoLayout><SharedBoard /></LazyPageNoLayout>} />
+                    <Route path="/d/:token" element={<LazyPageNoLayout><DateLink /></LazyPageNoLayout>} />
+                    <Route path="/date-link/new" element={<LazyPage><DateLinkNew /></LazyPage>} />
                     
                     {/* Staff Routes */}
                     <Route path="/staff/scan" element={<LazyPageNoLayout><StaffScanner /></LazyPageNoLayout>} />

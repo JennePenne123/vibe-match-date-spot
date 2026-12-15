@@ -3,7 +3,7 @@ export { calculateVenueAIScore, calculateContextualFactors, calculateConfidenceL
 export { getActiveVenues, getStoredAIScore } from './fetching';
 export { getAIVenueRecommendations, generateAIReasoning } from './recommendations';
 export { filterVenuesByPreferences, filterVenuesByCollaborativePreferences } from './preferenceFiltering';
-export type { SessionPriorityWeights } from './preferenceFiltering';
+export type { SessionPriorityWeights, PreferenceOverrides } from './preferenceFiltering';
 export { getUserLearnedWeights, getConfidenceBoost, applyWeight } from './learningIntegration';
 export { getCombinedContextScore } from './contextCombinationScoring';
 export { mergePartnerPreferences, mergeMultiplePreferences, computeGroupConsensusScore, getConsensusReasoningLabel, VETO_THRESHOLD, MIN_ACCEPTABLE } from './collaborativeMerge';
