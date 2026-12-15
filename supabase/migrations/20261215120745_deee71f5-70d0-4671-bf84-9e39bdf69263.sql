@@ -1,0 +1,2 @@
+ALTER TABLE public.venue_import_jobs DROP CONSTRAINT venue_import_jobs_status_chk;
+ALTER TABLE public.venue_import_jobs ADD CONSTRAINT venue_import_jobs_status_chk CHECK (status IN ('pending','running','done','failed','paused'));
