@@ -19,7 +19,14 @@ export interface DateLinkResult {
   cuisine?: string;
   rating?: number;
   score?: number;
+  /** Free-text reason; only on suggestions worked out on the creator's device. */
   reason?: string;
+  /** Why the server picked this place: which wishes it meets, and whose. */
+  match?: {
+    who: 'both' | 'one' | 'none';
+    picks: string[];
+    vibes: string[];
+  };
 }
 
 export const EMPTY_MOOD: DateLinkMood = { cuisines: [], vibes: [], venueTypes: [] };

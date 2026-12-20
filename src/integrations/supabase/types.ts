@@ -3093,8 +3093,19 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      compute_date_link_results: { Args: { _link_id: string }; Returns: Json }
       count_perfect_pairs: { Args: { target_user_id: string }; Returns: number }
       create_test_venues: { Args: { venues_data: Json }; Returns: boolean }
+      date_link_candidates: {
+        Args: { _link_id: string; _radius_km: number }
+        Returns: Json
+      }
+      date_link_pick_labels: { Args: { _pick: string }; Returns: string[] }
+      date_link_venue_in_category: {
+        Args: { _category: string; _cuisine: string; _tags: string[] }
+        Returns: boolean
+      }
+      date_link_vibe_tags: { Args: { _vibe: string }; Returns: string[] }
       delete_user_data: { Args: { target_user_id: string }; Returns: boolean }
       get_admin_role: { Args: { _user_id: string }; Returns: string }
       get_api_monthly_spend: { Args: { _api_name: string }; Returns: number }

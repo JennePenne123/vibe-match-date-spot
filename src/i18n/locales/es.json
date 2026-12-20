@@ -2217,6 +2217,10 @@
     "unknownVenue": "Lugar"
   },
   "dateLink": {
+    "reasonBoth": "Lo queréis los dos: {{picks}}",
+    "reasonOne": "Deseo de uno de vosotros: {{picks}}",
+    "reasonNone": "Encaja con la ocasión y está cerca de vosotros",
+    "reasonVibes": "Ambiente: {{vibes}}",
     "createTitle": "Crear enlace para la cita",
     "createSubtitle": "Elige tu plan de hoy. Tu cita recibe un enlace, elige el suyo y veréis tres lugares que os encajan a los dos.",
     "vibeTitle": "¿Qué ambiente?",
@@ -2229,7 +2233,7 @@
     "setLocation": "Definir ubicación",
     "planWithContact": "Prefiero planear con un contacto de H!Outz",
     "shareTitle": "Envía el enlace a tu cita",
-    "shareDesc": "En cuanto tu cita elija su plan, aquí aparecerán vuestras tres propuestas en común.",
+    "shareDesc": "En cuanto tu cita elija su ambiente, los dos veréis enseguida vuestras tres sugerencias en común, aunque no tengas la app abierta.",
     "shareText": "Elijamos juntos adónde ir – elige tu plan:",
     "copy": "Copiar enlace",
     "copied": "Copiado",
@@ -2251,7 +2255,7 @@
     "submitError": "No se pudo enviar tu elección. Inténtalo de nuevo.",
     "alreadySubmitted": "Ya se envió una elección para este enlace.",
     "guestWaitingTitle": "¡Gracias, recibido!",
-    "guestWaitingDesc": "En cuanto {{name}} abra la app, aquí aparecerán vuestras tres propuestas. Deja la página abierta o vuelve a abrir el enlace más tarde.",
+    "guestWaitingDesc": "Vuestras tres sugerencias aparecerán aquí en breve. Deja la página abierta o vuelve a abrir el enlace más tarde.",
     "resultsTitle": "Vuestras tres propuestas",
     "resultsFor": "Para {{a}} y {{b}}",
     "yourDate": "tu cita",

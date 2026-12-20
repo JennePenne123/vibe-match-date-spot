@@ -42,8 +42,20 @@ const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   </div>
 );
 
-const ResultCard: React.FC<{ venue: DateLinkResult; isCreator: boolean }> = ({ venue, isCreator }) => {
+const ResultCard: React.FC<{ venue: DateLinkResult; isCreator: boolean; category: DateLinkView['category'] }> = ({ venue, isCreator, category }) => {
   const { t } = useTranslation();
+  const reason = venue.reason || (() => {
+    if (!venue.match) return '';
+    const options = getDateLinkMoodOptions(category);
+    const picks = options.mainItems.filter(i => venue.match!.picks.includes(i.id)).map(i => t(i.nameKey));
+    const vibes = options.vibes.filter(v => venue.match!.vibes.includes(v.id)).map(v => t(v.nameKey));
+    const parts: string[] = [];
+    if (picks.length && venue.match.who === 'both') parts.push(t('dateLink.reasonBoth', { picks: picks.join(', ') }));
+    else if (picks.length && venue.match.who === 'one') parts.push(t('dateLink.reasonOne', { picks: picks.join(', ') }));
+    else parts.push(t('dateLink.reasonNone'));
+    if (vibes.length) parts.push(t('dateLink.reasonVibes', { vibes: vibes.join(', ') }));
+    return parts.join(' • ');
+  })();
   const image = venue.image || getVenueFallbackImage({ id: venue.id, name: venue.name, cuisine_type: venue.cuisine });
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
     [venue.name, venue.address].filter(Boolean).join(', '),
@@ -73,16 +85,16 @@ const ResultCard: React.FC<{ venue: DateLinkResult; isCreator: boolean }> = ({ v
               )}
             </p>
           </div>
-          {venue.address && (
+          {venue.address && venue.address !== venue.name && (
             <p className="text-xs text-muted-foreground flex items-start gap-1.5">
               <MapPin className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" aria-hidden />
               {venue.address}
             </p>
           )}
-          {venue.reason && (
+          {reason && (
             <p className="text-sm text-foreground/90 flex items-start gap-1.5">
               <Sparkles className="w-4 h-4 text-primary flex-shrink-0 mt-0.5" aria-hidden />
-              {venue.reason}
+              {reason}
             </p>
           )}
           <div className="flex gap-2 pt-1">
@@ -284,7 +296,7 @@ const DateLink: React.FC = () => {
         <SharedPicks link={link} />
         {link.results.length > 0 ? (
           <ul className="space-y-4">
-            {link.results.map(venue => <ResultCard key={venue.id} venue={venue} isCreator={link.isCreator} />)}
+            {link.results.map(venue => <ResultCard key={venue.id} venue={venue} isCreator={link.isCreator} category={link.category} />)}
           </ul>
         ) : (
           <>

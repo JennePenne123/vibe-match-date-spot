@@ -2217,6 +2217,10 @@
     "unknownVenue": "Ort"
   },
   "dateLink": {
+    "reasonBoth": "Das wollt ihr beide: {{picks}}",
+    "reasonOne": "Wunsch von einem von euch: {{picks}}",
+    "reasonNone": "Passt zum Anlass und liegt in eurer Nähe",
+    "reasonVibes": "Stimmung: {{vibes}}",
     "createTitle": "Date-Link erstellen",
     "createSubtitle": "Wähle kurz deine Stimmung. Dein Date bekommt einen Link, wählt seine – und ihr seht drei Orte, die für euch beide passen.",
     "vibeTitle": "Welche Stimmung?",
@@ -2229,7 +2233,7 @@
     "setLocation": "Standort festlegen",
     "planWithContact": "Lieber mit einem Kontakt aus H!Outz planen",
     "shareTitle": "Schick den Link an dein Date",
-    "shareDesc": "Sobald dein Date seine Stimmung gewählt hat, erscheinen hier eure drei gemeinsamen Vorschläge.",
+    "shareDesc": "Sobald dein Date seine Stimmung gewählt hat, seht ihr beide sofort eure drei gemeinsamen Vorschläge – auch wenn du die App gerade nicht offen hast.",
     "shareText": "Lass uns zusammen aussuchen, wohin wir gehen – wähl kurz deine Stimmung:",
     "copy": "Link kopieren",
     "copied": "Kopiert",
@@ -2251,7 +2255,7 @@
     "submitError": "Deine Auswahl konnte nicht gesendet werden. Bitte versuch es noch einmal.",
     "alreadySubmitted": "Für diesen Link wurde bereits eine Stimmung abgeschickt.",
     "guestWaitingTitle": "Danke, ist angekommen!",
-    "guestWaitingDesc": "Sobald {{name}} die App öffnet, erscheinen hier eure drei Vorschläge. Lass die Seite einfach offen oder öffne den Link später noch einmal.",
+    "guestWaitingDesc": "Eure drei Vorschläge erscheinen hier in Kürze. Lass die Seite einfach offen oder öffne den Link später noch einmal.",
     "resultsTitle": "Eure drei Vorschläge",
     "resultsFor": "Für {{a}} & {{b}}",
     "yourDate": "dein Date",
