@@ -20,6 +20,7 @@ import LocationDisplay from '@/components/smart-date-planner/LocationDisplay';
 import { useFriends } from '@/hooks/useFriends';
 import { useGroupDatePlanning } from '@/hooks/useGroupDatePlanning';
 import { supabase } from '@/integrations/supabase/client';
+import { resolveGroupLocation } from '@/services/groupPlanService';
 
 interface SmartDatePlannerProps {
   sessionId: string;
@@ -148,10 +149,14 @@ const SmartDatePlanner: React.FC<SmartDatePlannerProps> = ({ sessionId, fromProp
       });
       const groupName = `Date mit ${friendNames.slice(0, 2).join(', ')}${friendNames.length > 2 ? ` +${friendNames.length - 2}` : ''}`;
       
-      const group = await groupPlanning.createGroup(groupName, selectedPartnerIds);
+      const location = state.user
+        ? await resolveGroupLocation(state.user.id, userLocationRef.current)
+        : null;
+      const group = await groupPlanning.createGroup(groupName, selectedPartnerIds, location);
       if (group) {
-        setSelectedPartnerId(selectedPartnerIds[0]);
-        setCurrentStep('set-preferences');
+        // Everyone, the creator included, picks a mood in the group; the
+        // server then stores one shared list instead of each device ranking.
+        navigate(`/group-dates?open=${group.id}`);
       }
     } else if (selectedPartnerId) {
       setCurrentStep('set-preferences');

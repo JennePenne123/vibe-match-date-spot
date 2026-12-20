@@ -2279,5 +2279,27 @@
     "homeAnsweredDesc": "Vuestras propuestas en común están listas.",
     "homeOpen": "Abrir",
     "homeView": "Ver propuestas"
+  },
+  "groupPlan": {
+    "tabPlan": "Sugerencias",
+    "tabChat": "Chat",
+    "intro": "Tema: {{category}}. Cada persona elige una vez su estado de ánimo; después todos veis los mismos lugares.",
+    "answered": "{{answered}} de {{total}} han respondido",
+    "you": "Tú",
+    "someone": "Miembro",
+    "alreadySubmitted": "Ya has enviado tu estado de ánimo para este grupo.",
+    "notMember": "No eres miembro de este grupo.",
+    "closed": "Este grupo ya está cerrado.",
+    "waitingTitle": "Aún no hay sugerencias",
+    "waitingDesc": "En cuanto dos de vosotros hayan respondido, aquí aparecerán vuestras sugerencias compartidas, iguales para todos.",
+    "resultsTitle": "Vuestras sugerencias",
+    "sameForAll": "Todos en el grupo ven los mismos lugares.",
+    "basedOn": "Según {{answered}} de {{total}} respuestas; la lista se actualiza cuando respondan más.",
+    "basedOnAll": "Los {{total}} han respondido.",
+    "reasonAll": "Lo queréis todos: {{picks}}",
+    "reasonSome": "Deseo de {{n}} de {{of}}: {{picks}}",
+    "loadError": "No se pudo cargar el grupo",
+    "loadErrorDesc": "Cierra esta vista e inténtalo de nuevo.",
+    "needLocation": "Una cita en grupo necesita tu ubicación. Actívala o guarda una dirección."
   }
 }

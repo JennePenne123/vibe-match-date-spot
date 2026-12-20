@@ -2279,5 +2279,27 @@
     "homeAnsweredDesc": "Your shared suggestions are ready.",
     "homeOpen": "Open",
     "homeView": "View suggestions"
+  },
+  "groupPlan": {
+    "tabPlan": "Suggestions",
+    "tabChat": "Chat",
+    "intro": "Topic: {{category}}. Everyone picks their mood once – then you all see the same places.",
+    "answered": "{{answered}} of {{total}} have answered",
+    "you": "You",
+    "someone": "Member",
+    "alreadySubmitted": "You have already sent your mood for this group.",
+    "notMember": "You are not a member of this group.",
+    "closed": "This group is already closed.",
+    "waitingTitle": "No suggestions yet",
+    "waitingDesc": "As soon as two of you have answered, your shared suggestions appear here – the same for everyone.",
+    "resultsTitle": "Your suggestions",
+    "sameForAll": "Everyone in the group sees the same places.",
+    "basedOn": "Based on {{answered}} of {{total}} answers – the list updates when more of you answer.",
+    "basedOnAll": "All {{total}} have answered.",
+    "reasonAll": "You all want this: {{picks}}",
+    "reasonSome": "Wish of {{n}} of {{of}}: {{picks}}",
+    "loadError": "The group could not be loaded",
+    "loadErrorDesc": "Please close this view and try again.",
+    "needLocation": "A group date needs your location. Please enable it or save an address."
   }
 }

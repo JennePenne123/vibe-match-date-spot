@@ -14,7 +14,9 @@ import GroupInviteQRDialog from '@/components/group-date/GroupInviteQRDialog';
 import FairnessBadge from '@/components/group-date/FairnessBadge';
 import VetoFeedbackBanner from '@/components/group-date/VetoFeedbackBanner';
 import { formatDistanceToNow } from 'date-fns';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import GroupPlanPanel from '@/components/group-date/GroupPlanPanel';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { FairnessLevel } from '@/components/group-date/FairnessBadge';
 
 /** Derive a fairness label from merged_preferences metadata */
@@ -47,7 +49,17 @@ const GroupDates: React.FC = () => {
   const navigate = useNavigate();
   const { getUserGroups, loading } = useGroupDatePlanning();
   const [groups, setGroups] = useState<DateGroup[]>([]);
-  const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
+  // Which group is open, and on which tab, lives in the URL so links land there.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedGroupId = searchParams.get('open');
+  const tab = searchParams.get('tab') === 'chat' ? 'chat' : 'plan';
+  const openGroup = (id: string | null, nextTab?: 'plan' | 'chat') =>
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev);
+      if (id) next.set('open', id); else next.delete('open');
+      if (id && nextTab === 'chat') next.set('tab', 'chat'); else next.delete('tab');
+      return next;
+    }, { replace: true });
   const [scannerOpen, setScannerOpen] = useState(false);
   const [qrGroup, setQrGroup] = useState<DateGroup | null>(null);
 
@@ -145,7 +157,7 @@ const GroupDates: React.FC = () => {
                 <Card
                   key={group.id}
                   className="cursor-pointer hover:bg-muted/30 transition-colors"
-                  onClick={() => setSelectedGroupId(group.id)}
+                  onClick={() => openGroup(group.id)}
                 >
                   <CardContent className="p-4">
                     <div className="flex items-start justify-between gap-3">
@@ -190,7 +202,12 @@ const GroupDates: React.FC = () => {
                           <QrCode className="w-3 h-3" />
                           QR
                         </Button>
-                        <Button variant="ghost" size="sm" className="h-7 px-2 text-xs gap-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 px-2 text-xs gap-1"
+                          onClick={(e) => { e.stopPropagation(); openGroup(group.id, 'chat'); }}
+                        >
                           <MessageCircle className="w-3 h-3" />
                           Chat
                         </Button>
@@ -204,16 +221,33 @@ const GroupDates: React.FC = () => {
         )}
       </ScrollArea>
 
-      {/* Group chat sheet */}
-      <Sheet open={!!selectedGroupId} onOpenChange={(open) => !open && setSelectedGroupId(null)}>
-        <SheetContent side="bottom" className="h-[85vh] rounded-t-2xl p-0">
+      {/* Group sheet: shared suggestions first, chat second */}
+      <Sheet open={!!selectedGroupId} onOpenChange={(open) => !open && openGroup(null)}>
+        <SheetContent side="bottom" className="h-[85vh] rounded-t-2xl p-0 flex flex-col">
           <SheetHeader className="px-4 pt-4 pb-2">
             <SheetTitle className="flex items-center gap-2">
               <Users className="w-5 h-5 text-primary" />
-              {groups.find(g => g.id === selectedGroupId)?.name || 'Gruppen-Chat'}
+              {groups.find(g => g.id === selectedGroupId)?.name || t('nav.groupDates', 'Gruppen-Dates')}
             </SheetTitle>
           </SheetHeader>
-          {selectedGroupId && <GroupChatPanel groupId={selectedGroupId} />}
+          {selectedGroupId && (
+            <Tabs
+              value={tab}
+              onValueChange={(value) => openGroup(selectedGroupId, value === 'chat' ? 'chat' : 'plan')}
+              className="flex-1 min-h-0 flex flex-col"
+            >
+              <TabsList className="mx-4 grid grid-cols-2">
+                <TabsTrigger value="plan">{t('groupPlan.tabPlan')}</TabsTrigger>
+                <TabsTrigger value="chat">{t('groupPlan.tabChat')}</TabsTrigger>
+              </TabsList>
+              <TabsContent value="plan" className="flex-1 min-h-0 overflow-y-auto px-4 pt-3">
+                <GroupPlanPanel groupId={selectedGroupId} />
+              </TabsContent>
+              <TabsContent value="chat" className="flex-1 min-h-0">
+                <GroupChatPanel groupId={selectedGroupId} />
+              </TabsContent>
+            </Tabs>
+          )}
         </SheetContent>
       </Sheet>
 

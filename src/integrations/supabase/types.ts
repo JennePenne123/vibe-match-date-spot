@@ -563,6 +563,36 @@ export type Database = {
           },
         ]
       }
+      date_group_locations: {
+        Row: {
+          created_at: string
+          group_id: string
+          latitude: number
+          longitude: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          group_id: string
+          latitude: number
+          longitude: number
+        }
+        Update: {
+          created_at?: string
+          group_id?: string
+          latitude?: number
+          longitude?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "date_group_locations_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: true
+            referencedRelation: "date_groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       date_group_members: {
         Row: {
           created_at: string
@@ -649,6 +679,7 @@ export type Database = {
       }
       date_groups: {
         Row: {
+          category: string
           created_at: string
           creator_id: string
           group_compatibility_score: number | null
@@ -659,12 +690,15 @@ export type Database = {
           name: string
           planning_session_id: string | null
           proposed_date: string | null
+          results: Json | null
+          results_at: string | null
           status: string
           updated_at: string
           venue_id: string | null
         }
         ComputedFields: never
         Insert: {
+          category?: string
           created_at?: string
           creator_id: string
           group_compatibility_score?: number | null
@@ -675,11 +709,14 @@ export type Database = {
           name: string
           planning_session_id?: string | null
           proposed_date?: string | null
+          results?: Json | null
+          results_at?: string | null
           status?: string
           updated_at?: string
           venue_id?: string | null
         }
         Update: {
+          category?: string
           created_at?: string
           creator_id?: string
           group_compatibility_score?: number | null
@@ -690,6 +727,8 @@ export type Database = {
           name?: string
           planning_session_id?: string | null
           proposed_date?: string | null
+          results?: Json | null
+          results_at?: string | null
           status?: string
           updated_at?: string
           venue_id?: string | null
@@ -3093,9 +3132,14 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      compute_date_group_results: { Args: { _group_id: string }; Returns: Json }
       compute_date_link_results: { Args: { _link_id: string }; Returns: Json }
       count_perfect_pairs: { Args: { target_user_id: string }; Returns: number }
       create_test_venues: { Args: { venues_data: Json }; Returns: boolean }
+      date_group_candidates: {
+        Args: { _group_id: string; _radius_km: number }
+        Returns: Json
+      }
       date_link_candidates: {
         Args: { _link_id: string; _radius_km: number }
         Returns: Json
@@ -3268,6 +3312,15 @@ export type Database = {
           _cuisines: string[]
           _guest_name: string
           _token: string
+          _venue_types: string[]
+          _vibes: string[]
+        }
+        Returns: string
+      }
+      submit_group_mood: {
+        Args: {
+          _cuisines: string[]
+          _group_id: string
           _venue_types: string[]
           _vibes: string[]
         }

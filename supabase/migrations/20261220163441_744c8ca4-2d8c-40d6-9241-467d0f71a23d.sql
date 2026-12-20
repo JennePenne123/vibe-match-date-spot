@@ -1,0 +1,1 @@
+ALTER FUNCTION public.submit_group_mood(uuid, text[], text[], text[]) SECURITY INVOKER;

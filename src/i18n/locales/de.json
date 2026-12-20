@@ -2279,5 +2279,27 @@
     "homeAnsweredDesc": "Eure gemeinsamen Vorschläge sind bereit.",
     "homeOpen": "Öffnen",
     "homeView": "Vorschläge ansehen"
+  },
+  "groupPlan": {
+    "tabPlan": "Vorschläge",
+    "tabChat": "Chat",
+    "intro": "Thema: {{category}}. Jede Person wählt einmal kurz ihre Stimmung – danach seht ihr alle dieselben Orte.",
+    "answered": "{{answered}} von {{total}} haben geantwortet",
+    "you": "Du",
+    "someone": "Mitglied",
+    "alreadySubmitted": "Du hast deine Stimmung für diese Gruppe schon abgeschickt.",
+    "notMember": "Du bist kein Mitglied dieser Gruppe.",
+    "closed": "Diese Gruppe ist bereits abgeschlossen.",
+    "waitingTitle": "Noch keine Vorschläge",
+    "waitingDesc": "Sobald zwei von euch geantwortet haben, erscheinen hier eure gemeinsamen Vorschläge – für alle gleich.",
+    "resultsTitle": "Eure Vorschläge",
+    "sameForAll": "Alle in der Gruppe sehen dieselben Orte.",
+    "basedOn": "Stand: {{answered}} von {{total}} Antworten – die Liste wird aktualisiert, sobald weitere antworten.",
+    "basedOnAll": "Alle {{total}} haben geantwortet.",
+    "reasonAll": "Das wollt ihr alle: {{picks}}",
+    "reasonSome": "Wunsch von {{n}} von {{of}}: {{picks}}",
+    "loadError": "Gruppe konnte nicht geladen werden",
+    "loadErrorDesc": "Bitte schließe die Ansicht und versuch es noch einmal.",
+    "needLocation": "Für ein Gruppen-Date brauchen wir deinen Standort. Bitte aktiviere ihn oder hinterlege eine Adresse."
   }
 }

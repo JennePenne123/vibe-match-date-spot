@@ -123,7 +123,7 @@ export default function JoinGroup() {
     const { data, error } = await supabase.rpc('join_group_via_invite' as never, { _token: token } as never);
     setJoining(false);
 
-    const result = data as unknown as { success?: boolean; reason?: string } | null;
+    const result = data as unknown as { success?: boolean; reason?: string; group_id?: string } | null;
     if (error || !result?.success) {
       const reason = result?.reason;
       if (reason === 'full') fail('full');
@@ -136,7 +136,8 @@ export default function JoinGroup() {
     }
     clearGroupToken();
     setState('success');
-    setTimeout(() => navigate('/group-dates'), 1200);
+    const groupId = result.group_id;
+    setTimeout(() => navigate(groupId ? `/group-dates?open=${groupId}` : '/group-dates'), 1200);
   }, [token, navigate]);
 
   return (
