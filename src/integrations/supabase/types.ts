@@ -3049,6 +3049,10 @@ export type Database = {
           variant: string
         }[]
       }
+      get_feature_flag: {
+        Args: { _flag_key: string; _preview_token?: string }
+        Returns: Json
+      }
       get_friend_preferences: { Args: { _friend_id: string }; Returns: Json }
       get_group_invite_preview: { Args: { _token: string }; Returns: Json }
       get_import_audit_summary: { Args: { days_back?: number }; Returns: Json }
