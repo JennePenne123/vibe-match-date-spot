@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Clock, Copy, Heart, Link2Off, MapPin, SearchX, Share2, Sparkles, Star } from 'lucide-react';
+import { Check, Clock, Heart, Link2Off, MapPin, SearchX, Share2, Sparkles, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -132,16 +132,13 @@ const SharedPicks: React.FC<{ link: DateLinkView }> = ({ link }) => {
 
 const SharePanel: React.FC<{ link: DateLinkView }> = ({ link }) => {
   const { t, i18n } = useTranslation();
-  const [copied, setCopied] = useState(false);
   const url = buildDateLinkUrl(link.token);
   const text = t('dateLink.shareText');
 
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(url);
-      setCopied(true);
       toast({ title: t('dateLink.copied') });
-      window.setTimeout(() => setCopied(false), 2000);
     } catch {
       toast({ title: t('shareSheet.copyFailed'), description: url, variant: 'destructive' });
     }
@@ -168,16 +165,10 @@ const SharePanel: React.FC<{ link: DateLinkView }> = ({ link }) => {
         {url}
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
-        <Button className="min-h-[48px]" onClick={share}>
-          <Share2 className="w-4 h-4 mr-2" aria-hidden />
-          {t('dateLink.share')}
-        </Button>
-        <Button variant="outline" className="min-h-[48px]" onClick={copy}>
-          {copied ? <Check className="w-4 h-4 mr-2" aria-hidden /> : <Copy className="w-4 h-4 mr-2" aria-hidden />}
-          {copied ? t('dateLink.copied') : t('dateLink.copy')}
-        </Button>
-      </div>
+      <Button className="w-full min-h-[48px]" onClick={share}>
+        <Share2 className="w-4 h-4 mr-2" aria-hidden />
+        {t('dateLink.share')}
+      </Button>
       <Button asChild variant="outline" className="w-full min-h-[48px]">
         <a
           href={`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`}

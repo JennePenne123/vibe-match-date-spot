@@ -99,6 +99,9 @@ async def main():
             await page.get_by_role("button", name="Link erstellen", exact=True).click()
             await expect(page.get_by_role("heading", name="Schick den Link an dein Date")).to_be_visible()
             await expect(page.get_by_test_id("date-link-url")).to_have_text(f"{BASE}/d/{TOKEN}")
+            await expect(page.get_by_role("button", name="Teilen", exact=True)).to_be_visible()
+            await expect(page.get_by_role("button", name="Link kopieren", exact=True)).to_have_count(0)
+            await expect(page.get_by_role("link", name="WhatsApp", exact=True)).to_be_visible()
             assert STATE["created"]["creator_mood"] == {"cuisines": ["italian", "thai"], "vibes": ["romantic"], "venueTypes": []}, STATE["created"]
             assert STATE["created"]["category"] == "food" and STATE["created"]["creator_id"] == UID
             await page.screenshot(path=str(SCREENSHOTS / "2_share.png"))
