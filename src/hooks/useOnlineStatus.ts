@@ -1,5 +1,5 @@
-
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { isReallyOffline, probeConnection } from '@/lib/connectivity';
 
 interface OnlineStatus {
   isOnline: boolean;
@@ -7,54 +7,80 @@ interface OnlineStatus {
   lastOnlineTime: number | null;
 }
 
+const CHECK_WHEN_ONLINE_MS = 30000;
+const CHECK_WHEN_OFFLINE_MS = 5000;
+
+const isVisible = () =>
+  typeof document === 'undefined' || document.visibilityState === 'visible';
+
 export function useOnlineStatus(): OnlineStatus {
-  const [isOnline, setIsOnline] = useState(() => 
-    typeof navigator !== 'undefined' ? navigator.onLine : true
-  );
+  // Start optimistic: the first check corrects it, and a stale browser flag
+  // after screen lock must not show the banner.
+  const [isOnline, setIsOnline] = useState(true);
   const [wasOffline, setWasOffline] = useState(false);
   const [lastOnlineTime, setLastOnlineTime] = useState<number | null>(null);
-  
-  const handleOnline = useCallback(() => {
-    console.log('[Online] Connection restored');
+  const onlineRef = useRef(true);
+  const checkingRef = useRef(false);
+
+  const goOnline = useCallback(() => {
+    if (onlineRef.current) return;
+    onlineRef.current = true;
     setIsOnline(true);
     setLastOnlineTime(Date.now());
   }, []);
-  
-  const handleOffline = useCallback(() => {
-    console.log('[Online] Connection lost');
+
+  const goOffline = useCallback(() => {
+    if (!onlineRef.current) return;
+    onlineRef.current = false;
     setIsOnline(false);
     setWasOffline(true);
   }, []);
-  
-  useEffect(() => {
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
-    
-    // Also check connectivity periodically
-    const checkConnectivity = async () => {
-      try {
-        const response = await fetch('/favicon.ico', { 
-          method: 'HEAD',
-          cache: 'no-store'
-        });
-        if (response.ok && !isOnline) {
-          handleOnline();
-        }
-      } catch {
-        if (isOnline) {
-          handleOffline();
-        }
+
+  const check = useCallback(async () => {
+    // A hidden or locked page gets its requests suspended; that is not "offline".
+    if (checkingRef.current || !isVisible()) return;
+    checkingRef.current = true;
+    try {
+      if (onlineRef.current) {
+        const offline = await isReallyOffline(() => probeConnection());
+        if (offline && isVisible()) goOffline();
+      } else if (await probeConnection()) {
+        goOnline();
       }
+    } finally {
+      checkingRef.current = false;
+    }
+  }, [goOnline, goOffline]);
+
+  useEffect(() => {
+    const recheck = () => {
+      void check();
     };
-    
-    const interval = setInterval(checkConnectivity, 30000); // Check every 30s
-    
+    const onVisibility = () => {
+      if (isVisible()) recheck();
+    };
+
+    // The browser's own events are only a hint to look again, never the verdict.
+    window.addEventListener('online', recheck);
+    window.addEventListener('offline', recheck);
+    window.addEventListener('pageshow', recheck);
+    document.addEventListener('visibilitychange', onVisibility);
+
+    if (typeof navigator !== 'undefined' && !navigator.onLine) recheck();
+
+    const interval = setInterval(
+      recheck,
+      isOnline ? CHECK_WHEN_ONLINE_MS : CHECK_WHEN_OFFLINE_MS,
+    );
+
     return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('online', recheck);
+      window.removeEventListener('offline', recheck);
+      window.removeEventListener('pageshow', recheck);
+      document.removeEventListener('visibilitychange', onVisibility);
       clearInterval(interval);
     };
-  }, [handleOnline, handleOffline, isOnline]);
-  
+  }, [check, isOnline]);
+
   return { isOnline, wasOffline, lastOnlineTime };
 }
