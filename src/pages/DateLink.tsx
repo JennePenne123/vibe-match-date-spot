@@ -12,6 +12,7 @@ import EmptyState from '@/components/EmptyState';
 import MoodPicker from '@/components/dateLink/MoodPicker';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
+import { shareWithFallback } from '@/lib/shareWithFallback';
 import { getVenueFallbackImage } from '@/utils/venueImageFallback';
 import {
   EMPTY_MOOD,
@@ -139,19 +140,18 @@ const SharePanel: React.FC<{ link: DateLinkView }> = ({ link }) => {
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
+      toast({ title: t('dateLink.copied') });
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast({ title: url });
+      toast({ title: t('shareSheet.copyFailed'), description: url, variant: 'destructive' });
     }
   };
 
-  const share = async () => {
-    if (navigator.share) {
-      try { await navigator.share({ text, url }); } catch { /* cancelled */ }
-    } else {
-      await copy();
-    }
-  };
+  const share = () => shareWithFallback(
+    { text, url },
+    navigator.share?.bind(navigator),
+    copy,
+  );
 
   return (
     <section className="space-y-4">
