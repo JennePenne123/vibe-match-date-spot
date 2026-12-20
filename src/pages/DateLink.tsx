@@ -29,7 +29,7 @@ import {
   type DateLinkView,
 } from '@/services/dateLinkService';
 
-const POLL_MS = 10_000;
+const POLL_MS = 4_000;
 
 const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="min-h-screen bg-background">
@@ -205,6 +205,9 @@ const DateLink: React.FC = () => {
     queryKey,
     enabled: !authLoading && !!token,
     queryFn: () => fetchDateLink(token),
+    // Coming back to the page (e.g. from the messenger) checks at once.
+    refetchOnWindowFocus: true,
+    refetchOnMount: 'always',
     // Keep checking while one side is still waiting for the other.
     refetchInterval: query => {
       const current = query.state.data;

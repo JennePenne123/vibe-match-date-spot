@@ -104,7 +104,21 @@ export async function submitGuestMood(
  * Runs on the creator's device once both moods are in: scores venues for the
  * pair and stores the three best on the link so both people see them.
  */
-export async function computeAndSaveDateLinkResults(
+const computeInFlight = new Map<string, Promise<DateLinkResult[]>>();
+
+export function computeAndSaveDateLinkResults(
+  link: DateLinkView,
+  creatorId: string,
+): Promise<DateLinkResult[]> {
+  // One run per link at a time, wherever in the app it was started.
+  const running = computeInFlight.get(link.token);
+  if (running) return running;
+  const run = runComputeAndSave(link, creatorId).finally(() => computeInFlight.delete(link.token));
+  computeInFlight.set(link.token, run);
+  return run;
+}
+
+async function runComputeAndSave(
   link: DateLinkView,
   creatorId: string,
 ): Promise<DateLinkResult[]> {
@@ -147,6 +161,42 @@ export async function computeAndSaveDateLinkResults(
     .eq('token', link.token);
   if (error) throw error;
   return results;
+}
+
+/** Links that failed in this session; retried from the link page, not in a loop. */
+const backgroundFailed = new Set<string>();
+
+/**
+ * Works out the suggestions for every own link whose date has answered but
+ * which has none yet, so the invited person does not wait until the creator
+ * happens to open that exact link. Returns how many links got suggestions.
+ */
+export async function computePendingDateLinkResults(creatorId: string): Promise<number> {
+  const { data, error } = await supabase
+    .from('date_links')
+    .select('token')
+    .eq('creator_id', creatorId)
+    .not('guest_submitted_at', 'is', null)
+    .is('results', null)
+    .gt('expires_at', new Date().toISOString())
+    .order('guest_submitted_at', { ascending: false })
+    .limit(3);
+  if (error) throw error;
+
+  let done = 0;
+  for (const { token } of data ?? []) {
+    if (backgroundFailed.has(token)) continue;
+    try {
+      const link = await fetchDateLink(token);
+      if (!link || !link.isCreator || link.results) continue;
+      await computeAndSaveDateLinkResults(link, creatorId);
+      done += 1;
+    } catch (err) {
+      backgroundFailed.add(token);
+      console.error('Failed to compute pending date link results:', err);
+    }
+  }
+  return done;
 }
 
 /** The creator's newest link that is still valid, for the Home status card. */
