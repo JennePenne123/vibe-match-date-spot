@@ -209,10 +209,15 @@ export const useCollaborativeSession = (sessionId: string | null, userLocation?:
     };
   }, [sessionId, user?.id]);
 
+  const hasSharedResults = Array.isArray(session?.preferences_data) && session.preferences_data.length > 0;
+
   // Fallback-Polling: hält den Warteraum aktuell, auch wenn Realtime kurz abreißt
   useEffect(() => {
     if (!sessionId || !session) return;
-    if (session.both_preferences_complete) return;
+    // Keep checking until the shared suggestions have arrived, not only until
+    // both have answered: otherwise the person who did not work them out
+    // never gets them when a live update is missed.
+    if (session.both_preferences_complete && hasSharedResults) return;
 
     let active = true;
     const intervalMs = realtimeConnected ? 15000 : 5000;
@@ -231,7 +236,8 @@ export const useCollaborativeSession = (sessionId: string | null, userLocation?:
             prev.initiator_preferences_complete === data.initiator_preferences_complete &&
             prev.partner_preferences_complete === data.partner_preferences_complete &&
             prev.both_preferences_complete === data.both_preferences_complete &&
-            prev.ai_compatibility_score === data.ai_compatibility_score
+            prev.ai_compatibility_score === data.ai_compatibility_score &&
+            Array.isArray(prev.preferences_data) === Array.isArray(data.preferences_data)
           ) {
             return prev;
           }
@@ -246,7 +252,7 @@ export const useCollaborativeSession = (sessionId: string | null, userLocation?:
     }, intervalMs);
 
     return () => { active = false; clearInterval(interval); };
-  }, [sessionId, session?.both_preferences_complete, realtimeConnected, aiAnalysisTriggered, triggerAIAnalysisIfReady]);
+  }, [sessionId, session?.both_preferences_complete, hasSharedResults, realtimeConnected, aiAnalysisTriggered, triggerAIAnalysisIfReady]);
 
   useEffect(() => {
     if (sessionId) {
