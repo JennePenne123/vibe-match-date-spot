@@ -1700,6 +1700,65 @@ export type Database = {
           },
         ]
       }
+      security_access_baseline: {
+        Row: {
+          created_at: string
+          kind: string
+          object: string
+          reason: string | null
+          role: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          kind: string
+          object: string
+          reason?: string | null
+          role: string
+        }
+        Update: {
+          created_at?: string
+          kind?: string
+          object?: string
+          reason?: string | null
+          role?: string
+        }
+        Relationships: []
+      }
+      security_access_checks: {
+        Row: {
+          error_message: string | null
+          findings: NonNullable<Json>
+          functions_checked: number
+          id: string
+          notified_at: string | null
+          ran_at: string
+          relations_checked: number
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          error_message?: string | null
+          findings?: NonNullable<Json>
+          functions_checked?: number
+          id?: string
+          notified_at?: string | null
+          ran_at?: string
+          relations_checked?: number
+          status: string
+        }
+        Update: {
+          error_message?: string | null
+          findings?: NonNullable<Json>
+          functions_checked?: number
+          id?: string
+          notified_at?: string | null
+          ran_at?: string
+          relations_checked?: number
+          status?: string
+        }
+        Relationships: []
+      }
       shared_board_votes: {
         Row: {
           board_id: string
@@ -2991,6 +3050,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      collect_access_exposure: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       count_perfect_pairs: { Args: { target_user_id: string }; Returns: number }
       create_test_venues: { Args: { venues_data: Json }; Returns: boolean }
       delete_user_data: { Args: { target_user_id: string }; Returns: boolean }
@@ -3133,6 +3196,7 @@ export type Database = {
         Args: { target_user_id: string }
         Returns: boolean
       }
+      run_access_audit: { Args: Record<PropertyKey, never>; Returns: string }
       setup_test_user_preferences: {
         Args: {
           cuisines?: string[]

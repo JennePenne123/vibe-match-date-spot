@@ -83,3 +83,5 @@ project_id = "dfjwubatslzblagthbdw"
     verify_jwt = false
   [functions.get-feature-flag]
     verify_jwt = true
+  [functions.security-alert]
+    verify_jwt = false
