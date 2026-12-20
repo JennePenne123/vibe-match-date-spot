@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Link2, MapPin } from 'lucide-react';
+import { ArrowLeft, Link2, MapPin, Navigation, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import LoadingSpinner from '@/components/LoadingSpinner';
@@ -23,24 +23,25 @@ const DateLinkNew: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { user, loading: authLoading } = useAuth();
-  const { appState } = useApp();
+  const { appState, requestLocation } = useApp();
   const category = normalizeDateLinkCategory(searchParams.get('category'));
   const [mood, setMood] = useState<DateLinkMood>(EMPTY_MOOD);
   const [creating, setCreating] = useState(false);
+  const [scanning, setScanning] = useState(false);
 
   const liveLocation = appState.userLocation;
-  const { data: homeLocation, isLoading: locationLoading } = useQuery({
+  const { data: homeLocation } = useQuery({
     queryKey: ['date-link-home-location', user?.id],
     enabled: !!user && !liveLocation,
     staleTime: STALE_TIMES.DYNAMIC,
     queryFn: async () => {
       const { data } = await supabase
         .from('user_preferences')
-        .select('home_latitude, home_longitude')
+        .select('home_latitude, home_longitude, home_address')
         .eq('user_id', user!.id)
         .maybeSingle();
       return data?.home_latitude && data?.home_longitude
-        ? { latitude: Number(data.home_latitude), longitude: Number(data.home_longitude) }
+        ? { latitude: Number(data.home_latitude), longitude: Number(data.home_longitude), address: data.home_address }
         : null;
     },
   });
@@ -96,34 +97,50 @@ const DateLinkNew: React.FC = () => {
           <p className="text-sm text-muted-foreground">{t('dateLink.createSubtitle')}</p>
         </header>
 
+        <Card className="border-primary/20 bg-primary/5">
+          <CardContent className="p-4 space-y-3">
+            <div className="flex items-start gap-3">
+              <MapPin className="w-5 h-5 text-primary shrink-0 mt-0.5" aria-hidden />
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-foreground">{t('preferences.homeLocation')}</p>
+                <p className="text-xs text-muted-foreground mt-0.5 break-words" aria-live="polite">
+                  {location
+                    ? location.address || `${location.latitude.toFixed(4)}, ${location.longitude.toFixed(4)}`
+                    : t('dateLink.needLocationDesc')}
+                </p>
+              </div>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full min-h-11 border-primary/30 text-primary"
+              disabled={scanning}
+              onClick={async () => {
+                setScanning(true);
+                try { await requestLocation(); } finally { setScanning(false); }
+              }}
+            >
+              {scanning ? <Loader2 className="w-4 h-4 mr-2 animate-spin" aria-hidden /> : <Navigation className="w-4 h-4 mr-2" aria-hidden />}
+              {t(scanning ? 'preferences.gettingLocation' : 'preferences.useCurrentLocation')}
+            </Button>
+            {appState.locationError && <p role="alert" className="text-xs text-destructive">{t('preferences.locationError')}</p>}
+            <Link to="/preferences?focus=location" className="block text-center text-xs text-muted-foreground underline underline-offset-4">
+              {t('preferences.enterAddress')}
+            </Link>
+          </CardContent>
+        </Card>
+
         <MoodPicker category={category} value={mood} onChange={setMood} />
 
-        {!location && !locationLoading ? (
-          <Card className="border-accent/30 bg-accent/5">
-            <CardContent className="p-4 space-y-3">
-              <div className="flex items-start gap-3">
-                <MapPin className="w-5 h-5 text-accent flex-shrink-0 mt-0.5" aria-hidden />
-                <div>
-                  <p className="text-sm font-semibold text-foreground">{t('dateLink.needLocationTitle')}</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">{t('dateLink.needLocationDesc')}</p>
-                </div>
-              </div>
-              <Button variant="outline" className="w-full" onClick={() => navigate('/preferences?focus=location')}>
-                {t('dateLink.setLocation')}
-              </Button>
-            </CardContent>
-          </Card>
-        ) : (
           <Button
             size="lg"
             className="w-full min-h-[52px]"
             onClick={handleCreate}
-            disabled={creating || !location}
+            disabled={creating || scanning || !location}
           >
             <Link2 className="w-4 h-4 mr-2" aria-hidden />
             {creating ? t('dateLink.creating') : t('dateLink.createButton')}
           </Button>
-        )}
 
         <button
           type="button"
