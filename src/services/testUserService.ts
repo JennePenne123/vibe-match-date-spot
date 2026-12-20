@@ -151,7 +151,7 @@ export const clearAllTestUsersData = async (): Promise<void> => {
       return;
     }
     
-    console.log('Found test users:', testProfiles.map(p => ({ id: p.id, email: p.email })));
+    console.log('Found test users:', testProfiles.length);
     
     // Clear data for each test user
     for (const profile of testProfiles) {

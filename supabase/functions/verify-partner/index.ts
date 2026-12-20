@@ -353,7 +353,7 @@ serve(async (req) => {
             },
           }),
         });
-        console.log(`📧 Verification email sent to ${partnerProfile.business_email}`);
+        console.log('📧 Verification email sent');
       }
     } catch (emailError) {
       console.error('Verification email error (non-critical):', emailError);

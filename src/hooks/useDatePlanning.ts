@@ -558,7 +558,7 @@ export const useDatePlanning = (userLocation?: { latitude: number; longitude: nu
               },
             },
           });
-          console.log('📧 Date invitation email sent to', recipientProfile.email);
+          console.log('📧 Date invitation email sent');
         }
       } catch (emailError) {
         console.error('Date invitation email error (non-critical):', emailError);

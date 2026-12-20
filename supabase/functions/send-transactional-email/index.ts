@@ -2,6 +2,7 @@ import * as React from 'npm:react@18.3.1'
 import { renderAsync } from 'npm:@react-email/components@0.0.22'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { TEMPLATES } from '../_shared/transactional-email-templates/registry.ts'
+import { requireUserOrService } from '../_shared/auth-guards.ts'
 
 // Configuration baked in at scaffold time — do NOT change these manually.
 // To update, re-run the email domain setup flow.
@@ -30,9 +31,10 @@ function generateToken(): string {
     .join('')
 }
 
-// Auth note: this function uses verify_jwt = true in config.toml, so Supabase's
-// gateway validates the caller's JWT (anon or service_role) before the request
-// reaches this code. No in-function auth check is needed.
+// Auth: the gateway's verify_jwt also accepts the public anon key, so the caller
+// is checked here. Our own backend may send any template. A signed-in user may
+// only send (a) templates with a fixed internal recipient and (b) the date
+// invitation for an invitation they sent, to that invitation's recipient.
 
 Deno.serve(async (req) => {
   // Handle CORS preflight
@@ -52,6 +54,14 @@ Deno.serve(async (req) => {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       }
     )
+  }
+
+  const caller = await requireUserOrService(req)
+  if (!caller) {
+    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+      status: 401,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    })
   }
 
   // Parse request body
@@ -125,6 +135,38 @@ Deno.serve(async (req) => {
   // Create Supabase client with service role (bypasses RLS)
   const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
+  if (!caller.service && !caller.isAdmin && !template.to) {
+    let allowed = false
+    const invitationId = templateData?.invitationId
+    if (templateName === 'date-invitation' && typeof invitationId === 'string') {
+      const { data: inv } = await supabase
+        .from('date_invitations')
+        .select('sender_id, recipient_id')
+        .eq('id', invitationId)
+        .maybeSingle()
+      if (inv && inv.sender_id === caller.userId) {
+        const { data: recipient } = await supabase
+          .from('profiles')
+          .select('email')
+          .eq('id', inv.recipient_id)
+          .maybeSingle()
+        allowed =
+          !!recipient?.email &&
+          recipient.email.toLowerCase() === String(recipientEmail || '').toLowerCase()
+      }
+    }
+    if (!allowed) {
+      return new Response(JSON.stringify({ error: 'Forbidden' }), {
+        status: 403,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+    // User-supplied texts are bounded
+    for (const key of Object.keys(templateData)) {
+      if (typeof templateData[key] === 'string') templateData[key] = templateData[key].slice(0, 300)
+    }
+  }
+
   // 2. Check suppression list (fail-closed: if we can't verify, don't send)
   const { data: suppressed, error: suppressionError } = await supabase
     .from('suppressed_emails')
@@ -133,10 +175,7 @@ Deno.serve(async (req) => {
     .maybeSingle()
 
   if (suppressionError) {
-    console.error('Suppression check failed — refusing to send', {
-      error: suppressionError,
-      effectiveRecipient,
-    })
+    console.error('Suppression check failed — refusing to send', { error: suppressionError })
     return new Response(
       JSON.stringify({ error: 'Failed to verify suppression status' }),
       {
@@ -155,7 +194,7 @@ Deno.serve(async (req) => {
       status: 'suppressed',
     })
 
-    console.log('Email suppressed', { effectiveRecipient, templateName })
+    console.log('Email suppressed', { templateName })
     return new Response(
       JSON.stringify({ success: false, reason: 'email_suppressed' }),
       {
@@ -177,10 +216,7 @@ Deno.serve(async (req) => {
     .maybeSingle()
 
   if (tokenLookupError) {
-    console.error('Token lookup failed', {
-      error: tokenLookupError,
-      email: normalizedEmail,
-    })
+    console.error('Token lookup failed', { error: tokenLookupError })
     await supabase.from('email_send_log').insert({
       message_id: messageId,
       template_name: templateName,
@@ -239,10 +275,7 @@ Deno.serve(async (req) => {
       .maybeSingle()
 
     if (reReadError || !storedToken) {
-      console.error('Failed to read back unsubscribe token after upsert', {
-        error: reReadError,
-        email: normalizedEmail,
-      })
+      console.error('Failed to read back unsubscribe token after upsert', { error: reReadError })
       await supabase.from('email_send_log').insert({
         message_id: messageId,
         template_name: templateName,
@@ -262,9 +295,7 @@ Deno.serve(async (req) => {
   } else {
     // Token exists but is already used — email should have been caught by suppression check above.
     // This is a safety fallback; log and skip sending.
-    console.warn('Unsubscribe token already used but email not suppressed', {
-      email: normalizedEmail,
-    })
+    console.warn('Unsubscribe token already used but email not suppressed')
     await supabase.from('email_send_log').insert({
       message_id: messageId,
       template_name: templateName,
@@ -327,11 +358,7 @@ Deno.serve(async (req) => {
   })
 
   if (enqueueError) {
-    console.error('Failed to enqueue email', {
-      error: enqueueError,
-      templateName,
-      effectiveRecipient,
-    })
+    console.error('Failed to enqueue email', { error: enqueueError, templateName })
 
     await supabase.from('email_send_log').insert({
       message_id: messageId,
@@ -347,7 +374,7 @@ Deno.serve(async (req) => {
     })
   }
 
-  console.log('Transactional email enqueued', { templateName, effectiveRecipient })
+  console.log('Transactional email enqueued', { templateName })
 
   return new Response(
     JSON.stringify({ success: true, queued: true }),

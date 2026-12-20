@@ -39,10 +39,22 @@ Deno.serve(async (req) => {
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 
     const { action, referralCode, refereeId, invitationId } = await req.json()
-    console.log(`Processing referral action: ${action}`, { referralCode, refereeId, invitationId })
+    console.log(`Processing referral action: ${action}`)
+    let callerId: string | null = null
 
     // For validate_code action, no auth required (used during signup)
     // For other actions, require authentication
+    if (action === 'validate_code') {
+      // Optional sign-in: only a signed-in caller learns who owns the code.
+      const optionalAuth = req.headers.get('authorization')
+      if (optionalAuth) {
+        const optionalClient = createClient(supabaseUrl, supabaseAnonKey, {
+          global: { headers: { Authorization: optionalAuth } }
+        })
+        const { data } = await optionalClient.auth.getUser()
+        callerId = data?.user?.id ?? null
+      }
+    }
     if (action !== 'validate_code') {
       // 1. Extract and verify JWT token
       const authHeader = req.headers.get('authorization')
@@ -94,9 +106,8 @@ Deno.serve(async (req) => {
         )
       }
 
-      console.log('Valid referral code found for user:', referrerPoints.user_id)
       return new Response(
-        JSON.stringify({ valid: true, referrerId: referrerPoints.user_id }),
+        JSON.stringify(callerId ? { valid: true, referrerId: referrerPoints.user_id } : { valid: true }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
@@ -248,6 +259,24 @@ Deno.serve(async (req) => {
     }
 
     if (action === 'process_first_date') {
+      // The bonus needs a real date that already took place: an accepted
+      // invitation of this user whose date is completed or lies in the past.
+      const { data: pastDates } = await supabase
+        .from('date_invitations')
+        .select('id, date_status, proposed_date')
+        .or(`sender_id.eq.${refereeId},recipient_id.eq.${refereeId}`)
+        .eq('status', 'accepted')
+        .limit(50)
+      const hadDate = (pastDates ?? []).some((d: any) =>
+        d.date_status === 'completed' ||
+        (d.proposed_date && new Date(d.proposed_date).getTime() < Date.now() && d.date_status !== 'cancelled' && d.date_status !== 'no_show'))
+      if (!hadDate) {
+        return new Response(
+          JSON.stringify({ success: false, message: 'No completed date' }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
+      }
+
       // Award completion bonus when referee completes first date
       const { data: referral, error: findError } = await supabase
         .from('referrals')

@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.7.1';
 import { checkRateLimitWithLogging, getRateLimitIdentifier, rateLimitResponse, RATE_LIMITS } from '../_shared/rate-limiter.ts';
+import { requireUserOrService, unauthorizedResponse } from '../_shared/auth-guards.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -11,6 +12,10 @@ serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
+
+  // Signed-in users (or our own backend) only — the public key alone is not enough.
+  const caller = await requireUserOrService(req);
+  if (!caller) return unauthorizedResponse(corsHeaders);
 
   // Rate limiting with logging for AI functions
   const identifier = getRateLimitIdentifier(req);

@@ -8,6 +8,12 @@
 - [ ] **Speisekarten aktuell halten** – Hinweis auf veraltete Menüdaten (>90 Tage) und Nutzer-Meldungen sind live; offen: Meldungen im Admin auswerten, Partner automatisch zur Aktualisierung anstupsen.
 
 ## In Arbeit
+- [ ] **Sicherheits-Tiefenscan (20.12.2026): 61 von 77 Befunden behoben, 16 offen** – offen und jeweils Entscheidung nötig:
+  - Pro-Funktionen für Partner (Berichte, Auswertungen, Rangliste) werden nur in der Oberfläche gesperrt (3) – wartet auf die Entscheidung, was „Pro" serverseitig bedeutet.
+  - Gutschein-Einlösung per Scan: Partner nennt die Nutzer-Kennung selbst (3) – braucht einen vom Nutzer bestätigten Einlöse-Code.
+  - Vom Gerät gespeicherte Werte, die Nutzer verfälschen können: Match- und Orts-Bewertungen (3), „Besuch bestätigt" (1) – braucht Berechnung auf dem Server.
+  - Bewusst so gebaut, ggf. als akzeptiert markieren: Ortssuche speichert gefundene Orte (3), Fotos für Orte ohne Bild (1), Aufrufzähler geteilter Boards (1), Admin-Login-Link per E-Mail anfordern (1).
+  - App veröffentlichen, damit Punkte-Vergabe und Mitarbeiter-QR-Code mit dem neuen Server-Stand zusammenpassen.
 - [ ] **Städte-Import abschließen** – Von zuletzt 597 offenen Aufträgen sind die 14 für New York und Los Angeles jetzt pausiert; bestehende US-Orte bleiben erhalten. Die übrigen Importe warten auf erreichbare Overpass-Quellen; der stündliche Lauf setzt automatisch fort. Danach: Abschluss und übersprungene Ortstypen (`tag_skipped`) im Admin prüfen.
 - [ ] **Verlässliche OSM-Quelle** – öffentliche Overpass-Server sind für automatisierte Abfragen nur eingeschränkt gedacht; Alternative prüfen (z. B. Geofabrik-Auszüge oder eigener Overpass-Server).
 - [ ] **Wikimedia-Foto-Fallback auswerten** (Check in ein paar Tagen, ~Mitte nächster Woche): Trefferquote in `venue_photo_attempts` (Startwert 16.09.: 3 Treffer / 21 Fehlschläge). Falls Quote zu niedrig: Namenserkennung im Worker lockern.

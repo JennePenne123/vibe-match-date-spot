@@ -9,6 +9,7 @@ import {
 } from '../_shared/places-cache.ts';
 import { logApiUsage, isWithinBudget } from '../_shared/api-usage-logger.ts';
 import { isInBigCity } from '../_shared/big-cities.ts';
+import { requireUserOrService, unauthorizedResponse } from '../_shared/auth-guards.ts';
 
 serve(async (req) => {
   console.log('🔍 SEARCH VENUES: ===== FUNCTION START =====');
@@ -18,6 +19,10 @@ serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
+
+  // Signed-in users (or our own backend) only — the public key alone is not enough.
+  const caller = await requireUserOrService(req);
+  if (!caller) return unauthorizedResponse(corsHeaders);
 
   // Rate limiting with logging for external API functions
   const identifier = getRateLimitIdentifier(req);

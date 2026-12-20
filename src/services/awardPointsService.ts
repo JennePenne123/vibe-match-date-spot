@@ -11,7 +11,7 @@ type PointSourceKey = keyof typeof POINT_SOURCES;
  */
 export const awardPoints = async (
   source: PointSourceKey,
-  _options?: { skipDuplicateCheck?: boolean }
+  options?: { skipDuplicateCheck?: boolean; ref?: string }
 ): Promise<{ success: boolean; newTotal?: number; newXp?: number; levelUp?: boolean; newBadges?: string[] }> => {
   try {
     const { data: { user } } = await supabase.auth.getUser();
@@ -45,15 +45,18 @@ export const awardPoints = async (
     const levelUp = newLevel > oldLevel;
     const newTotal = (currentPoints?.total_points ?? 0) + coins;
 
-    // Use the secure DB function to award points
-    const { error: rpcError } = await supabase.rpc('award_user_points', {
-      target_user_id: user.id,
-      points_to_add: coins,
-      xp_to_add: xp,
+    // The server decides the amount and whether this occasion still counts
+    // (once per occasion; date points need the invitation as `ref`).
+    const { data: award, error: rpcError } = await supabase.rpc('award_points_for_action' as any, {
+      _source: source,
+      _ref: options?.ref ?? null,
     });
 
     if (rpcError) {
       console.error('Error awarding points:', rpcError);
+      return { success: false };
+    }
+    if (!(award as { awarded?: boolean } | null)?.awarded) {
       return { success: false };
     }
 

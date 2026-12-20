@@ -136,6 +136,19 @@ serve(async (req) => {
 
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
+    // Feedback may only be attached to a date the caller took part in.
+    if (invitationId) {
+      const { data: inv } = await supabase
+        .from('date_invitations')
+        .select('sender_id, recipient_id')
+        .eq('id', invitationId)
+        .maybeSingle();
+      if (!inv || (inv.sender_id !== user.id && inv.recipient_id !== user.id)) {
+        return new Response(JSON.stringify({ error: 'Forbidden' }),
+          { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+      }
+    }
+
     console.log('📚 Learning from feedback:', { userId, venueId, predictedScore, actualRating });
 
     // Calculate prediction error

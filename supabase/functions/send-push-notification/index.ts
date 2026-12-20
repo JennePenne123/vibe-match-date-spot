@@ -128,9 +128,34 @@ serve(async (req) => {
     );
 
     const payloadData: PushPayload = await req.json();
-    const { userId, title, body, url, type, actions } = payloadData;
+    const { userId, type } = payloadData;
+    let { title, body, url, actions } = payloadData;
 
-    console.log(`[send-push-notification] Sending push to user ${userId}: ${title}`);
+    if (!userId || typeof userId !== 'string') {
+      return new Response(JSON.stringify({ success: false, error: 'userId required' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
+
+    // A signed-in user may notify only themselves or the other person of a date
+    // plan they share. Admins and our own backend may notify anyone.
+    if (auth && !auth.isAdmin && userId !== auth.userId) {
+      const { data: shared } = await supabase
+        .from('date_planning_sessions')
+        .select('id')
+        .or(`and(initiator_id.eq.${auth.userId},partner_id.eq.${userId}),and(initiator_id.eq.${userId},partner_id.eq.${auth.userId})`)
+        .limit(1);
+      if (!shared || shared.length === 0) {
+        return new Response(JSON.stringify({ success: false, error: 'Forbidden' }),
+          { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+      }
+      // Messages between users: short text, in-app links only, no action buttons.
+      title = String(title ?? '').slice(0, 80);
+      body = String(body ?? '').slice(0, 200);
+      url = typeof url === 'string' && /^\/(?!\/)/.test(url) ? url.slice(0, 200) : '/';
+      actions = [];
+    }
+
+    console.log('[send-push-notification] Sending push');
 
     const vapidPublicKey = Deno.env.get('VAPID_PUBLIC_KEY');
     const vapidPrivateKey = Deno.env.get('VAPID_PRIVATE_KEY');
@@ -215,7 +240,8 @@ serve(async (req) => {
         await supabase
           .from('push_subscriptions')
           .delete()
-          .eq('endpoint', endpoint);
+          .eq('endpoint', endpoint)
+          .eq('user_id', userId);
       }
     }
 

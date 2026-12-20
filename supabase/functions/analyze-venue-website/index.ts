@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { checkRateLimitWithLogging, getRateLimitIdentifier, rateLimitResponse, RATE_LIMITS } from '../_shared/rate-limiter.ts';
+import { safeFetch } from '../_shared/safe-url.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -98,11 +99,11 @@ serve(async (req) => {
     
     if (websiteUrl) {
       try {
-        console.log(`🌐 Fetching website: ${websiteUrl}`);
+        console.log('🌐 Fetching venue website');
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), 10000);
         
-        const webResponse = await fetch(websiteUrl, {
+        const webResponse = await safeFetch(websiteUrl, {
           headers: { 'User-Agent': 'HiOutz-Bot/1.0 (tag-analysis)' },
           signal: controller.signal,
         });

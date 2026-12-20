@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Progress } from '@/components/ui/progress';
+import { generateStaffTimeCode } from '@/lib/staffQrCode';
 
 interface RotatingQRCodeProps {
   staffId: string;
@@ -11,21 +12,6 @@ interface RotatingQRCodeProps {
   /** Rotation interval in seconds (default 30) */
   interval?: number;
   size?: number;
-}
-
-/**
- * Simple hash function to create a time-based verification code.
- * Combines token + time-window to produce a code that changes every interval.
- */
-function generateTimeCode(token: string, timeWindow: number): string {
-  const input = `${token}:${timeWindow}`;
-  let hash = 0;
-  for (let i = 0; i < input.length; i++) {
-    const char = input.charCodeAt(i);
-    hash = ((hash << 5) - hash + char) | 0;
-  }
-  // Convert to positive hex string, pad to 8 chars
-  return Math.abs(hash).toString(16).padStart(8, '0').slice(0, 8).toUpperCase();
 }
 
 export function RotatingQRCode({
@@ -45,7 +31,15 @@ export function RotatingQRCode({
   }, []);
 
   const timeWindow = Math.floor(now / (interval * 1000));
-  const timeCode = generateTimeCode(qrToken, timeWindow);
+  const [timeCode, setTimeCode] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    generateStaffTimeCode(qrToken, timeWindow)
+      .then((code) => { if (active) setTimeCode(code); })
+      .catch(() => { if (active) setTimeCode(''); });
+    return () => { active = false; };
+  }, [qrToken, timeWindow]);
   const secondsLeft = interval - Math.floor((now / 1000) % interval);
   const progress = (secondsLeft / interval) * 100;
 

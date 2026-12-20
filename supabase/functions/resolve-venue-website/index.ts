@@ -47,12 +47,38 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json().catch(() => ({}));
-    const venueId: string | undefined = body?.venueId;
-    let placeId: string | null = body?.placeId ?? null;
-    const name: string = String(body?.name || '').trim();
-    const address: string = String(body?.address || '').trim();
-    const lat = Number(body?.latitude);
-    const lng = Number(body?.longitude);
+    const requestedVenueId: string | undefined = typeof body?.venueId === 'string' ? body.venueId : undefined;
+
+    // For a venue we know, everything comes from our own record — the caller
+    // only names the venue. Unknown venues are searched by name and never saved.
+    let venueId: string | undefined;
+    let placeId: string | null = null;
+    let name: string = String(body?.name || '').trim().slice(0, 200);
+    let address: string = String(body?.address || '').trim().slice(0, 300);
+    let lat = Number(body?.latitude);
+    let lng = Number(body?.longitude);
+    if (requestedVenueId) {
+      const lookup = createClient(
+        Deno.env.get('SUPABASE_URL')!,
+        Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+      );
+      const { data: known } = await lookup
+        .from('venues')
+        .select('id, name, address, latitude, longitude, google_place_id, website, phone')
+        .eq('id', requestedVenueId)
+        .maybeSingle();
+      if (known) {
+        if (known.website && known.phone) {
+          return json({ website: known.website, phone: known.phone, placeId: known.google_place_id ?? null });
+        }
+        venueId = known.id;
+        placeId = known.google_place_id ?? null;
+        name = known.name ?? name;
+        address = known.address ?? address;
+        lat = Number(known.latitude);
+        lng = Number(known.longitude);
+      }
+    }
 
     if (!placeId && !name) return json({ error: 'name or placeId required' }, 400);
 
@@ -146,10 +172,19 @@ async function persist(
       Deno.env.get('SUPABASE_URL')!,
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
     );
-    const payload: Record<string, unknown> = { updated_at: new Date().toISOString() };
-    if (website) payload.website = website;
-    if (phone) payload.phone = phone;
-    if (placeId) payload.google_place_id = placeId;
+    // Fill gaps only — existing website, phone and place id are never overwritten.
+    const { data: current } = await admin
+      .from('venues')
+      .select('website, phone, google_place_id')
+      .eq('id', venueId)
+      .maybeSingle();
+    if (!current) return;
+    const payload: Record<string, unknown> = {};
+    if (website && !current.website) payload.website = website;
+    if (phone && !current.phone) payload.phone = phone;
+    if (placeId && !current.google_place_id) payload.google_place_id = placeId;
+    if (Object.keys(payload).length === 0) return;
+    payload.updated_at = new Date().toISOString();
     await admin.from('venues').update(payload).eq('id', venueId);
   } catch (e) {
     console.error('persist failed', e);

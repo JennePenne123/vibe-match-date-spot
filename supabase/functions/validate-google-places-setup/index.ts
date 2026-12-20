@@ -1,12 +1,17 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { corsHeaders } from '../_shared/cors.ts'
 import { checkRateLimitWithLogging, getRateLimitIdentifier, rateLimitResponse, RATE_LIMITS } from '../_shared/rate-limiter.ts';
+import { requireUserOrService, unauthorizedResponse } from '../_shared/auth-guards.ts';
 
 serve(async (req) => {
   // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
   }
+
+  // Signed-in users (or our own backend) only — the public key alone is not enough.
+  const caller = await requireUserOrService(req);
+  if (!caller) return unauthorizedResponse(corsHeaders);
 
   // Rate limiting with logging for validation endpoints
   const identifier = getRateLimitIdentifier(req);
@@ -116,10 +121,7 @@ serve(async (req) => {
     return Response.json({
       isValid: false,
       error: 'Validation failed with exception',
-      details: {
-        message: errorObj.message,
-        stack: errorObj.stack
-      }
+      details: { message: 'Internal error' }
     }, { 
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' } 

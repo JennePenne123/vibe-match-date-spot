@@ -36,8 +36,14 @@ serve(async (req) => {
       });
     }
 
-    const { messages } = await req.json();
-    if (!messages || !Array.isArray(messages)) {
+    const { messages: rawMessages } = await req.json();
+    // Callers may only supply their own chat turns — never system/tool instructions.
+    const messages = Array.isArray(rawMessages)
+      ? rawMessages
+          .filter((m: any) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
+          .map((m: any) => ({ role: m.role, content: m.content.slice(0, 4000) }))
+      : null;
+    if (!messages || messages.length === 0) {
       return new Response(JSON.stringify({ error: 'Messages array required' }), {
         status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });

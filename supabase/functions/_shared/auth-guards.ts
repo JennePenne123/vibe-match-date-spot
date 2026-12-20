@@ -88,3 +88,16 @@ export async function requireCronOrAdmin(req: Request): Promise<boolean> {
   const auth = await verifyUserAuth(req);
   return !!auth?.isAdmin;
 }
+/**
+ * Accept a signed-in user or our own backend (cron token / service role key).
+ * The public anon key alone is NOT enough — it carries no user.
+ * Returns null when the caller must be rejected.
+ */
+export async function requireUserOrService(
+  req: Request,
+): Promise<{ userId: string | null; isAdmin: boolean; service: boolean } | null> {
+  if (await isCronAuthorized(req)) return { userId: null, isAdmin: false, service: true };
+  const auth = await verifyUserAuth(req);
+  if (!auth) return null;
+  return { userId: auth.userId, isAdmin: auth.isAdmin, service: false };
+}

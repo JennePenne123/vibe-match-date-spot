@@ -90,7 +90,7 @@ serve(async (req) => {
       throw new Error('Latitude and longitude are required');
     }
 
-    console.log('🔍 FOURSQUARE: Searching venues', { latitude, longitude, cuisines, venueTypes, activities, radius, limit });
+    console.log('🔍 FOURSQUARE: Searching venues', { cuisines, venueTypes, activities, radius, limit });
 
     // Map cuisines to Foursquare category IDs
     const cuisineCatIds = (cuisines || [])

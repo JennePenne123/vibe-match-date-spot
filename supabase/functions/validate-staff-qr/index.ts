@@ -3,15 +3,12 @@ import { corsHeaders } from "../_shared/cors.ts";
 
 const INTERVAL = 30; // seconds – must match client
 
-/** Same hash as client RotatingQRCode component */
-function generateTimeCode(token: string, timeWindow: number): string {
-  const input = `${token}:${timeWindow}`;
-  let hash = 0;
-  for (let i = 0; i < input.length; i++) {
-    const char = input.charCodeAt(i);
-    hash = ((hash << 5) - hash + char) | 0;
-  }
-  return Math.abs(hash).toString(16).padStart(8, "0").slice(0, 8).toUpperCase();
+/** HMAC-SHA256(token, timeWindow) — same as src/lib/staffQrCode.ts */
+async function generateTimeCode(token: string, timeWindow: number): Promise<string> {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", enc.encode(token), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(String(timeWindow))));
+  return Array.from(sig.slice(0, 8)).map((b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
 }
 
 Deno.serve(async (req) => {
@@ -48,7 +45,23 @@ Deno.serve(async (req) => {
     });
   }
 
+  const callerId = claims.claims.sub as string;
+
   try {
+    // Only venue partners and their active staff scan network codes.
+    const [{ data: callerRole }, { data: callerStaff }] = await Promise.all([
+      supabaseAdmin.from("user_roles").select("role").eq("user_id", callerId).eq("role", "venue_partner").maybeSingle(),
+      supabaseAdmin.from("venue_staff").select("partner_id").eq("user_id", callerId).eq("status", "active"),
+    ]);
+    const callerPartnerIds = new Set<string>((callerStaff ?? []).map((s: any) => s.partner_id));
+    if (callerRole) callerPartnerIds.add(callerId);
+    if (callerPartnerIds.size === 0) {
+      return new Response(JSON.stringify({ error: "Forbidden" }), {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const body = await req.json();
     const { staff_id, partner_id, voucher_id, tc, tw } = body;
 
@@ -80,9 +93,9 @@ Deno.serve(async (req) => {
     const currentWindow = Math.floor(now / (INTERVAL * 1000));
     const validWindows = [currentWindow, currentWindow - 1]; // allow 1 window of drift
 
-    const expectedCodes = validWindows.map((w) =>
+    const expectedCodes = await Promise.all(validWindows.map((w) =>
       generateTimeCode(staffRow.qr_code_token, w)
-    );
+    ));
 
     if (!expectedCodes.includes(tc)) {
       return new Response(JSON.stringify({ valid: false, reason: "QR code expired or invalid" }), {
@@ -96,7 +109,7 @@ Deno.serve(async (req) => {
     if (voucher_id) {
       const { data: voucher, error: vErr } = await supabaseAdmin
         .from("partner_exclusive_vouchers")
-        .select("id, title, discount_type, discount_value, status, valid_until, receiving_partner_id")
+        .select("id, title, discount_type, discount_value, status, valid_until, receiving_partner_id, offering_partner_id")
         .eq("id", voucher_id)
         .eq("receiving_partner_id", partner_id)
         .eq("status", "active")
@@ -105,6 +118,14 @@ Deno.serve(async (req) => {
       if (vErr || !voucher) {
         return new Response(JSON.stringify({ valid: false, reason: "Voucher not found or inactive" }), {
           status: 200,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // Only the venue that grants the discount (or its staff) can redeem it.
+      if (!callerPartnerIds.has(voucher.offering_partner_id)) {
+        return new Response(JSON.stringify({ valid: false, reason: "Not your voucher to redeem" }), {
+          status: 403,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
@@ -127,7 +148,8 @@ Deno.serve(async (req) => {
       await supabaseAdmin
         .from("partner_exclusive_vouchers")
         .update({ status: "redeemed", redeemed_at: new Date().toISOString() })
-        .eq("id", voucher_id);
+        .eq("id", voucher_id)
+        .eq("status", "active");
     }
 
     // 4. Update last_scan_at on staff record

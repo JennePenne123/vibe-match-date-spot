@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { corsHeaders } from '../_shared/cors.ts';
 import { checkRateLimitWithLogging, getRateLimitIdentifier, rateLimitResponse, RATE_LIMITS } from '../_shared/rate-limiter.ts';
+import { requireUserOrService, unauthorizedResponse } from '../_shared/auth-guards.ts';
 
 const TRIPADVISOR_BASE_URL = 'https://api.content.tripadvisor.com/api/v1';
 
@@ -36,6 +37,10 @@ serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
+
+  // Signed-in users (or our own backend) only — the public key alone is not enough.
+  const caller = await requireUserOrService(req);
+  if (!caller) return unauthorizedResponse(corsHeaders);
 
   // Rate limiting
   const identifier = getRateLimitIdentifier(req);
@@ -79,7 +84,7 @@ serve(async (req) => {
 
     // Mode 2: Fetch reviews for a known location_id
     if (mode === 'reviews') {
-      if (!locationId) {
+      if (!locationId || !/^\d{1,12}$/.test(String(locationId))) {
         return Response.json({
           success: false,
           error: 'locationId required for reviews mode',

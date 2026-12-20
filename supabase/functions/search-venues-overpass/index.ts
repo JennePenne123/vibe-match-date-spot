@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.50.0';
 import { corsHeaders } from '../_shared/cors.ts';
 import { checkRateLimitWithLogging, getRateLimitIdentifier, rateLimitResponse, RATE_LIMITS } from '../_shared/rate-limiter.ts';
+import { requireUserOrService, unauthorizedResponse } from '../_shared/auth-guards.ts';
 
 /**
  * Overpass API (OpenStreetMap) — completely free, no API key needed.
@@ -267,6 +268,10 @@ serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
+
+  // Signed-in users (or our own backend) only — the public key alone is not enough.
+  const caller = await requireUserOrService(req);
+  if (!caller) return unauthorizedResponse(corsHeaders);
 
   const identifier = getRateLimitIdentifier(req);
   const rateLimitResult = await checkRateLimitWithLogging(identifier, 'search-venues-overpass', RATE_LIMITS.EXTERNAL_API, req);

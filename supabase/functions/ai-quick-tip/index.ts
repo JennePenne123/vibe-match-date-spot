@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.50.0";
+import { requireUserOrService, unauthorizedResponse } from '../_shared/auth-guards.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -11,8 +12,13 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  const caller = await requireUserOrService(req);
+  if (!caller) return unauthorizedResponse(corsHeaders);
+
   try {
-    const { tipTitle, tipCategory, userId } = await req.json();
+    const { tipTitle, tipCategory } = await req.json();
+    // Preferences are always the caller's own — never a user id from the request.
+    const userId = caller.userId;
 
     if (!tipTitle) {
       return new Response(

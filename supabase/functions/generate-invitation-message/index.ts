@@ -35,7 +35,7 @@ serve(async (req) => {
   try {
     const { senderName, recipientName, venue, compatibilityScore, proposedDate } = await req.json();
 
-    console.log('💬 GEN-INVITATION: Creating message for:', recipientName);
+    console.log('💬 GEN-INVITATION: Creating message');
 
     if (!senderName || !recipientName || !venue) {
       return new Response(

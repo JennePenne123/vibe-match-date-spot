@@ -1946,6 +1946,37 @@ export type Database = {
         }
         Relationships: []
       }
+      user_point_awards: {
+        Row: {
+          award_key: string
+          created_at: string
+          id: string
+          points: number
+          source: string
+          user_id: string
+          xp: number
+        }
+        ComputedFields: never
+        Insert: {
+          award_key: string
+          created_at?: string
+          id?: string
+          points: number
+          source: string
+          user_id: string
+          xp: number
+        }
+        Update: {
+          award_key?: string
+          created_at?: string
+          id?: string
+          points?: number
+          source?: string
+          user_id?: string
+          xp?: number
+        }
+        Relationships: []
+      }
       user_points: {
         Row: {
           badges: NonNullable<Json>
@@ -3012,6 +3043,10 @@ export type Database = {
       }
     }
     Functions: {
+      award_points_for_action: {
+        Args: { _ref?: string; _source: string }
+        Returns: Json
+      }
       award_user_points:
         | {
             Args: {
@@ -3030,6 +3065,10 @@ export type Database = {
             }
             Returns: boolean
           }
+      can_view_error_logs: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       cleanup_old_implicit_signals: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -3178,6 +3217,10 @@ export type Database = {
         Returns: undefined
       }
       is_admin_owner: { Args: { _user_id: string }; Returns: boolean }
+      is_group_participant: {
+        Args: { _group_id: string; _user_id: string }
+        Returns: boolean
+      }
       join_group_via_invite: { Args: { _token: string }; Returns: Json }
       log_admin_action: {
         Args: {

@@ -51,9 +51,17 @@ Deno.serve(async (req) => {
     // Get the invitation's venue_id
     const { data: invitation, error: invError } = await supabase
       .from('date_invitations')
-      .select('venue_id')
+      .select('venue_id, sender_id, recipient_id')
       .eq('id', invitationId)
       .single();
+
+    // Only someone who took part in this date may trigger the partner notice.
+    if (invitation && invitation.sender_id !== user.id && invitation.recipient_id !== user.id) {
+      return new Response(
+        JSON.stringify({ error: 'Forbidden' }),
+        { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
 
     if (invError || !invitation?.venue_id) {
       console.log('[notify-venue-partner] No venue linked to invitation', invitationId);

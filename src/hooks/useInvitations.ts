@@ -229,7 +229,7 @@ export const useInvitations = () => {
       // Award points for accepting a date
       try {
         const { awardPoints } = await import('@/services/awardPointsService');
-        await awardPoints('date_accepted');
+        await awardPoints('date_accepted', { ref: invitationId });
       } catch (e) {
         console.error('Failed to award date_accepted points:', e);
       }
@@ -414,7 +414,7 @@ export const useInvitations = () => {
       // Award points for planning a date
       try {
         const { awardPoints } = await import('@/services/awardPointsService');
-        await awardPoints('date_planned');
+        await awardPoints('date_planned', { ref: data.id });
       } catch (e) {
         console.error('Failed to award date_planned points:', e);
       }
