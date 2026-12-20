@@ -3,8 +3,6 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import i18n from '@/i18n';
-import { submitGroupMood } from '@/services/groupPlanService';
-import { EMPTY_MOOD, parseMood } from '@/lib/dateLink';
 import type { SituationalCategoryId } from '@/lib/situationalCategories';
 
 /** Active situational category of the current planning session (ephemeral). */
@@ -189,19 +187,6 @@ export const useGroupDatePlanning = () => {
     }
   }, [user]);
 
-  /** Sends the member's mood; the server stores the shared suggestions. */
-  const submitPreferences = useCallback(async (groupId: string, preferences: any) => {
-    if (!user) return;
-    try {
-      const status = await submitGroupMood(groupId, { ...EMPTY_MOOD, ...parseMood(preferences) });
-      if (status !== 'ok' && status !== 'already_submitted') throw new Error(status);
-      toast.success('Präferenzen gespeichert!');
-    } catch (err) {
-      console.error('Failed to submit preferences:', err);
-      toast.error('Fehler beim Speichern');
-    }
-  }, [user]);
-
   const sendGroupMessage = useCallback(async (groupId: string, message: string) => {
     if (!user || !message.trim()) return;
     try {
@@ -292,7 +277,6 @@ export const useGroupDatePlanning = () => {
     createGroup,
     loadGroup,
     respondToInvitation,
-    submitPreferences,
     sendGroupMessage,
     loadGroupMessages,
     getUserGroups,
