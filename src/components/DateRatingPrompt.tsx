@@ -7,6 +7,12 @@ import { DateRatingModal } from './rating/DateRatingModal';
 import { checkDateFeedbackStatus } from '@/services/feedbackService';
 import { supabase } from '@/integrations/supabase/client';
 import { useTranslation } from 'react-i18next';
+import {
+  getVisitsForInvitations,
+  isVisitRateable,
+  VISIT_MIN_STAY_MINUTES,
+  type VenueVisit,
+} from '@/services/visitVerificationService';
 
 interface DateRatingPromptProps {
   invitationId: string;
@@ -33,6 +39,7 @@ export const DateRatingPrompt: React.FC<DateRatingPromptProps> = ({
     aiPredictedFactors?: Record<string, unknown> | null;
   } | null>(null);
   const [loading, setLoading] = useState(true);
+  const [visit, setVisit] = useState<VenueVisit | undefined>(undefined);
 
   useEffect(() => {
     loadData();
@@ -56,6 +63,10 @@ export const DateRatingPrompt: React.FC<DateRatingPromptProps> = ({
 
     if (invitation) {
       const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const visitMap = await getVisitsForInvitations(user.id, [invitationId]);
+        setVisit(visitMap[invitationId]);
+      }
       const isUserSender = user?.id === invitation.sender_id;
       const partnerName = isUserSender
         ? invitation.recipient?.name || 'Partner'
@@ -113,6 +124,9 @@ export const DateRatingPrompt: React.FC<DateRatingPromptProps> = ({
     );
   }
 
+  // Rating needs a GPS-confirmed stay of at least 10 minutes (also enforced by the database).
+  const rateable = isVisitRateable(visit);
+
   return (
     <>
       <Card className="border-primary shadow-lg hover:shadow-xl transition-shadow animate-fade-in">
@@ -130,11 +144,17 @@ export const DateRatingPrompt: React.FC<DateRatingPromptProps> = ({
 
               <Button
                 onClick={() => setModalOpen(true)}
+                disabled={!rateable}
                 className="w-full sm:w-auto gap-2"
               >
                 <Star className="h-4 w-4" />
                 {t('rating.submit')}
               </Button>
+              {!rateable && (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {t('visit.rateBlocked', { minutes: VISIT_MIN_STAY_MINUTES })}
+                </p>
+              )}
             </div>
           </div>
         </CardContent>
@@ -151,6 +171,8 @@ export const DateRatingPrompt: React.FC<DateRatingPromptProps> = ({
         partnerId={invitationData.partnerId}
         aiPredictedScore={invitationData.aiPredictedScore}
         aiPredictedFactors={invitationData.aiPredictedFactors}
+        visitVerified={rateable}
+        visitVerificationMethod={visit?.verification_method || null}
         onSuccess={handleSuccess}
       />
     </>

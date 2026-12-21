@@ -5,6 +5,8 @@ import { learnFromFeedback } from '@/services/aiLearningService';
 import { calculateLevel } from '@/services/pointsService';
 import { checkAndAwardBadges } from '@/services/badgeService';
 import { getTodayMood } from '@/utils/moodStorage';
+import i18n from '@/i18n';
+import { VISIT_MIN_STAY_MINUTES } from '@/services/visitVerificationService';
 
 export interface DateRatingData {
   overallRating: number;
@@ -78,10 +80,7 @@ export const useDateRating = (invitationId: string, options?: DateRatingOptions)
           venue_rating: ratingData.venueRating > 0 ? ratingData.venueRating : null,
           would_recommend_venue: ratingData.wouldRecommendVenue,
           feedback_text: ratingData.feedbackText || null,
-          visit_verified: options?.visitVerified ?? false,
-          visit_verification_method: options?.visitVerified
-            ? options?.visitVerificationMethod ?? 'manual'
-            : null,
+          // visit_verified is set by the database from the confirmed visit.
         })
         .select()
         .single();
@@ -235,6 +234,14 @@ export const useDateRating = (invitationId: string, options?: DateRatingOptions)
       return { success: true, points: pointsEarned };
     } catch (error) {
       console.error('Error submitting rating:', error);
+      if (String((error as any)?.message ?? '').includes('VISIT_NOT_CONFIRMED')) {
+        toast({
+          title: i18n.t('visit.rateBlockedTitle'),
+          description: i18n.t('visit.rateBlocked', { minutes: VISIT_MIN_STAY_MINUTES }),
+          variant: "destructive",
+        });
+        return { success: false, points: 0 };
+      }
       toast({
         title: "Fehler",
         description: "Bewertung konnte nicht gespeichert werden. Bitte versuche es erneut.",

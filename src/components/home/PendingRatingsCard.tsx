@@ -12,6 +12,8 @@ import { supabase } from '@/integrations/supabase/client';
 import {
   getDueVisitInvitations,
   getVisitsForInvitations,
+  isVisitRateable,
+  VISIT_MIN_STAY_MINUTES,
   markVisitPrompted,
   type VenueVisit,
 } from '@/services/visitVerificationService';
@@ -85,6 +87,7 @@ export const PendingRatingsCard: React.FC = () => {
             const partner = isReceived ? invitation.sender : invitation.recipient;
             const venueName = invitation.venue?.name || 'the venue';
             const visit = visits[invitation.id];
+            const rateable = isVisitRateable(visit);
             return (
               <div key={invitation.id} className="flex items-center gap-3 p-3 rounded-lg border bg-card hover:bg-muted/50 transition-all duration-200 ease-out hover:shadow-sm hover:scale-[1.01] hover:-translate-y-0.5 cursor-pointer group">
                 <Avatar className="h-10 w-10"><AvatarImage src={partner?.avatar_url} referrerPolicy="no-referrer" /><AvatarFallback>{partner?.name?.charAt(0).toUpperCase() || '?'}</AvatarFallback></Avatar>
@@ -95,14 +98,19 @@ export const PendingRatingsCard: React.FC = () => {
                     {invitation.proposed_date ? ` • ${format(new Date(invitation.proposed_date), 'MMM d')}` : ''}
                   </p>
                   <Badge
-                    variant={visit?.verified ? 'default' : 'outline'}
+                    variant={rateable ? 'default' : 'outline'}
                     className="mt-1 gap-1 px-1.5 py-0 text-[10px]"
                   >
                     <ShieldCheck className="h-2.5 w-2.5" />
-                    {visit?.verified ? t('visit.verified') : t('visit.unverified')}
+                    {rateable ? t('visit.verified') : t('visit.unverified')}
                   </Badge>
+                  {!rateable && (
+                    <p className="mt-1 text-[11px] text-muted-foreground">
+                      {t('visit.rateBlocked', { minutes: VISIT_MIN_STAY_MINUTES })}
+                    </p>
+                  )}
                 </div>
-                <Button size="sm" onClick={() => handleRateClick(invitation)} className="gap-1">
+                <Button size="sm" disabled={!rateable} onClick={() => handleRateClick(invitation)} className="gap-1 shrink-0">
                   <Star className="h-3 w-3 transition-transform duration-200 group-hover:rotate-12" />{t('ratings.rate')}<ChevronRight className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5" />
                 </Button>
               </div>
@@ -116,7 +124,7 @@ export const PendingRatingsCard: React.FC = () => {
           partnerName={selectedInvitation.sender_id !== selectedInvitation.recipient_id ? selectedInvitation.sender?.name || 'Unknown' : selectedInvitation.recipient?.name || 'Unknown'}
           venueName={selectedInvitation.venue?.name || 'the venue'}
           venueId={selectedInvitation.venue_id || undefined}
-          visitVerified={!!selectedVisit?.verified}
+          visitVerified={isVisitRateable(selectedVisit)}
           visitVerificationMethod={selectedVisit?.verification_method || null}
           onSuccess={handleSuccess} />
       )}

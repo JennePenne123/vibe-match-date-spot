@@ -2201,6 +2201,11 @@
     "voteCount_other": "{{count}} votes"
   },
   "visit": {
+    "stayHint": "Stay for at least {{minutes}} minutes and open the app once more before you leave – only then can you rate this date.",
+    "stayProgress": "{{stayed}} of {{minutes}} minutes on site confirmed",
+    "stayConfirmed": "Stay confirmed – you can rate this date later.",
+    "rateBlockedTitle": "Rating not possible yet",
+    "rateBlocked": "You can rate once your location has been confirmed on site for at least {{minutes}} minutes.",
     "title": "Are you there?",
     "checkIn": "I'm here",
     "checkInHint": "Confirm your visit for a fair rating",
@@ -2213,7 +2218,7 @@
     "confirmedTitle": "Visit confirmed",
     "confirmedDesc": "We spotted you at {{venue}}. Enjoy!",
     "unconfirmedTitle": "Visit saved",
-    "unconfirmedDesc": "Without location we can't confirm the visit – your rating will be marked unconfirmed.",
+    "unconfirmedDesc": "Without your location we can't confirm the visit. You can only rate after a confirmed stay on site.",
     "leftTitle": "Visit ended",
     "leftDesc": "We'll ask for your rating later.",
     "ratingLater": "Once you leave, we'll ask for your rating later this evening.",

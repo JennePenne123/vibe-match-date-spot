@@ -9,7 +9,7 @@ import {
   getOpenVisit,
   getVisitCandidates,
   startVisit,
-  updateClosestDistance,
+  confirmVisitPresence,
   type VenueVisit,
   type VisitCandidate,
 } from '@/services/visitVerificationService';
@@ -89,14 +89,11 @@ export const useVisitVerification = () => {
 
         if (dist <= VISIT_ARRIVAL_RADIUS_M) {
           awayCountRef.current = 0;
-          if (
-            openVisit.closest_distance_m == null ||
-            dist < Number(openVisit.closest_distance_m)
-          ) {
-            await updateClosestDistance(openVisit.id, dist);
-          }
-          if (!openVisit.verified) {
-            setOpenVisit({ ...openVisit, verified: true });
+          // Every confirmation extends the server-recorded stay.
+          const presence = await confirmVisitPresence(openVisit.id, dist);
+          if (presence.status === 'ok') {
+            const fresh = await getOpenVisit(user.id);
+            if (fresh) setOpenVisit(fresh);
           }
           return;
         }

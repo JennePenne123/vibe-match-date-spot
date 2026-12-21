@@ -4,8 +4,11 @@ import { supabase } from '@/integrations/supabase/client';
 export const VISIT_ARRIVAL_RADIUS_M = 50;
 /** Hysteresis radius — user counts as "left" only beyond this. */
 export const VISIT_DEPARTURE_RADIUS_M = 100;
-/** Minimum stay before a visit counts as a real visit. */
-export const VISIT_MIN_STAY_MINUTES = 15;
+/**
+ * Minimum GPS-confirmed stay before a date can be rated. The database enforces
+ * the same 10 minutes (trigger on date_feedback) — keep both in step.
+ */
+export const VISIT_MIN_STAY_MINUTES = 10;
 
 export interface VisitCandidate {
   invitationId: string;
@@ -29,9 +32,26 @@ export interface VenueVisit {
   verified: boolean;
   verification_method: 'manual' | 'auto';
   closest_distance_m: number | null;
+  /** First and latest moment the server recorded the user at the venue. */
+  first_seen_at: string | null;
+  last_seen_at: string | null;
   rating_prompt_at: string | null;
   rating_prompted: boolean;
 }
+
+/** Minutes between the first and the latest GPS confirmation at the venue. */
+export const visitStayMinutes = (
+  visit: Pick<VenueVisit, 'first_seen_at' | 'last_seen_at'> | null | undefined
+): number => {
+  if (!visit?.first_seen_at || !visit?.last_seen_at) return 0;
+  const ms = new Date(visit.last_seen_at).getTime() - new Date(visit.first_seen_at).getTime();
+  return ms > 0 ? Math.floor(ms / 60_000) : 0;
+};
+
+/** A date can be rated only after a GPS-confirmed stay of at least 10 minutes. */
+export const isVisitRateable = (
+  visit: Pick<VenueVisit, 'verified' | 'first_seen_at' | 'last_seen_at'> | null | undefined
+): boolean => !!visit?.verified && visitStayMinutes(visit) >= VISIT_MIN_STAY_MINUTES;
 
 /** Haversine distance in metres. */
 export const distanceMeters = (
@@ -175,11 +195,27 @@ export const endVisit = async (visitId: string, departedAt: Date = new Date()) =
   if (error) console.error('Could not end visit:', error);
 };
 
-export const updateClosestDistance = async (visitId: string, distanceM: number) => {
-  await supabase
-    .from('venue_visits')
-    .update({ closest_distance_m: Math.round(distanceM) })
-    .eq('id', visitId);
+/**
+ * Tells the server "I am still at the venue". The server stamps the time, so
+ * the length of the stay cannot be set by the device.
+ */
+export const confirmVisitPresence = async (
+  visitId: string,
+  distanceM: number
+): Promise<{ status: string; stayMinutes: number; rateable: boolean }> => {
+  const { data, error } = await (supabase.rpc as any)('confirm_visit_presence', {
+    _visit_id: visitId,
+    _distance_m: Math.round(distanceM),
+  });
+  if (error) {
+    console.error('Could not confirm presence:', error);
+    return { status: 'error', stayMinutes: 0, rateable: false };
+  }
+  return {
+    status: data?.status ?? 'error',
+    stayMinutes: Number(data?.stay_minutes ?? 0),
+    rateable: !!data?.rateable,
+  };
 };
 
 /** Finished visits whose rating prompt time has arrived. */
@@ -215,7 +251,11 @@ export const getVisitsForInvitations = async (
   for (const visit of (data as VenueVisit[]) || []) {
     if (!visit.invitation_id) continue;
     const current = map[visit.invitation_id];
-    if (!current || (visit.verified && !current.verified)) {
+    if (
+      !current ||
+      (isVisitRateable(visit) && !isVisitRateable(current)) ||
+      (visit.verified && !current.verified)
+    ) {
       map[visit.invitation_id] = visit;
     }
   }

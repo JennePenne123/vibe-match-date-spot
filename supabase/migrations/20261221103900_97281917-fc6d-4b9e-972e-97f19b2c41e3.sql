@@ -1,0 +1,1 @@
+ALTER FUNCTION public.confirm_visit_presence(uuid, numeric) SECURITY INVOKER;

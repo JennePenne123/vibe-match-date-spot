@@ -5,6 +5,11 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { MapPin, ShieldCheck, LogOut, Loader2 } from 'lucide-react';
 import { useVisitVerification } from '@/hooks/useVisitVerification';
+import {
+  isVisitRateable,
+  visitStayMinutes,
+  VISIT_MIN_STAY_MINUTES,
+} from '@/services/visitVerificationService';
 import { useToast } from '@/hooks/use-toast';
 
 /**
@@ -54,11 +59,21 @@ export const VisitCheckInCard: React.FC = () => {
                 </p>
                 <p className="text-xs text-muted-foreground">{t('visit.ongoing')}</p>
               </div>
-              <Badge variant={openVisit.verified ? 'default' : 'secondary'} className="gap-1 shrink-0">
+              <Badge variant={isVisitRateable(openVisit) ? 'default' : 'secondary'} className="gap-1 shrink-0">
                 <ShieldCheck className="h-3 w-3" />
-                {openVisit.verified ? t('visit.verified') : t('visit.unverified')}
+                {isVisitRateable(openVisit)
+                  ? t('visit.verified')
+                  : t('visit.stayProgress', {
+                      stayed: visitStayMinutes(openVisit),
+                      minutes: VISIT_MIN_STAY_MINUTES,
+                    })}
               </Badge>
             </div>
+            <p className="text-xs text-muted-foreground">
+              {isVisitRateable(openVisit)
+                ? t('visit.stayConfirmed')
+                : t('visit.stayHint', { minutes: VISIT_MIN_STAY_MINUTES })}
+            </p>
             <Button variant="outline" size="sm" className="w-full gap-2" onClick={handleCheckOut}>
               <LogOut className="h-4 w-4" />
               {t('visit.checkOut')}

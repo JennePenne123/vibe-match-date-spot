@@ -2201,6 +2201,11 @@
     "voteCount_other": "{{count}} Stimmen"
   },
   "visit": {
+    "stayHint": "Bleib mindestens {{minutes}} Minuten und öffne die App vor dem Gehen noch einmal kurz – erst dann kannst du dieses Date bewerten.",
+    "stayProgress": "{{stayed}} von {{minutes}} Minuten vor Ort bestätigt",
+    "stayConfirmed": "Aufenthalt bestätigt – du kannst dieses Date später bewerten.",
+    "rateBlockedTitle": "Bewertung noch nicht möglich",
+    "rateBlocked": "Bewerten kannst du erst, wenn dein Standort mindestens {{minutes}} Minuten vor Ort bestätigt wurde.",
     "title": "Bist du vor Ort?",
     "checkIn": "Ich bin da",
     "checkInHint": "Bestätige deinen Besuch für eine faire Bewertung",
@@ -2213,7 +2218,7 @@
     "confirmedTitle": "Besuch bestätigt",
     "confirmedDesc": "Wir haben dich bei {{venue}} erkannt. Viel Spaß!",
     "unconfirmedTitle": "Besuch gespeichert",
-    "unconfirmedDesc": "Ohne Standort können wir den Besuch nicht bestätigen – deine Bewertung zählt dann als unbestätigt.",
+    "unconfirmedDesc": "Ohne Standort können wir den Besuch nicht bestätigen. Bewerten kannst du erst nach einem bestätigten Aufenthalt vor Ort.",
     "leftTitle": "Besuch beendet",
     "leftDesc": "Wir fragen später nach deiner Bewertung.",
     "ratingLater": "Sobald du den Ort verlässt, fragen wir später am Abend nach deiner Bewertung.",

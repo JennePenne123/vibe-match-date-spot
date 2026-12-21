@@ -2629,8 +2629,10 @@ export type Database = {
           arrived_at: string
           closest_distance_m: number | null
           created_at: string
+          first_seen_at: string | null
           id: string
           invitation_id: string | null
+          last_seen_at: string | null
           left_at: string | null
           rating_prompt_at: string | null
           rating_prompted: boolean
@@ -2648,8 +2650,10 @@ export type Database = {
           arrived_at?: string
           closest_distance_m?: number | null
           created_at?: string
+          first_seen_at?: string | null
           id?: string
           invitation_id?: string | null
+          last_seen_at?: string | null
           left_at?: string | null
           rating_prompt_at?: string | null
           rating_prompted?: boolean
@@ -2666,8 +2670,10 @@ export type Database = {
           arrived_at?: string
           closest_distance_m?: number | null
           created_at?: string
+          first_seen_at?: string | null
           id?: string
           invitation_id?: string | null
+          last_seen_at?: string | null
           left_at?: string | null
           rating_prompt_at?: string | null
           rating_prompted?: boolean
@@ -3167,6 +3173,10 @@ export type Database = {
       }
       compute_date_group_results: { Args: { _group_id: string }; Returns: Json }
       compute_date_link_results: { Args: { _link_id: string }; Returns: Json }
+      confirm_visit_presence: {
+        Args: { _distance_m: number; _visit_id: string }
+        Returns: Json
+      }
       count_perfect_pairs: { Args: { target_user_id: string }; Returns: number }
       create_test_venues: { Args: { venues_data: Json }; Returns: boolean }
       date_group_candidates: {
