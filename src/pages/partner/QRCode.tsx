@@ -315,15 +315,18 @@ export default function PartnerQRCode({ defaultTab = 'my-qr' }: { defaultTab?: s
     }
   };
 
-  const handleUserVoucherScan = async (data: { voucher_id: string; user_id: string; code: string; type: string }) => {
+  const handleUserVoucherScan = async (data: { token?: string; type: string }) => {
     try {
+      // The code only carries a one-time token; the server knows whose voucher it is.
+      if (!data.token) {
+        setScanResult({
+          status: 'error',
+          message: 'QR-Code ist veraltet. Bitte den Gutschein in der App neu öffnen.',
+        });
+        return;
+      }
       const { data: result, error } = await supabase.functions.invoke('redeem-voucher', {
-        body: {
-          voucher_id: data.voucher_id,
-          user_id: data.user_id,
-          code: data.code,
-          type: data.type,
-        },
+        body: { token: data.token, type: data.type },
       });
 
       if (error) {

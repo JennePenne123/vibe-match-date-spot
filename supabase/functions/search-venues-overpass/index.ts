@@ -390,7 +390,8 @@ serve(async (req) => {
         opening_hours: venue.opening_hours, tags: venue.tags,
         source: 'openstreetmap', is_active: true,
         updated_at: new Date().toISOString(),
-      }, { onConflict: 'id' });
+        // Insert-only: a search may add new places but never changes an existing listing.
+      }, { onConflict: 'id', ignoreDuplicates: true });
       if (error) console.error('🔴 OVERPASS: DB error', venue.name, error.message);
     }
 

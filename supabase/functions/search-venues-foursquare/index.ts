@@ -255,7 +255,9 @@ serve(async (req) => {
           is_active: true,
           updated_at: new Date().toISOString()
         }, {
-          onConflict: 'foursquare_id'
+          // Insert-only: a search may add new places but never changes an existing listing.
+          onConflict: 'foursquare_id',
+          ignoreDuplicates: true
         });
 
       if (error) {

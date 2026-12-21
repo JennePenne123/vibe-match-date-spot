@@ -1,5 +1,17 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { z } from "https://esm.sh/zod@3.23.8";
+
+// The guest's QR code carries only a one-time token. Who redeems which voucher
+// is read from the token row the guest created while signed in — never from
+// values the scanning partner sends.
+const BodySchema = z.object({
+  type: z.enum(["vybe_user_voucher", "vybe_partner"]),
+  token: z.string().uuid().optional(),
+}).refine((b) => b.type !== "vybe_user_voucher" || !!b.token, {
+  message: "token required",
+  path: ["token"],
+});
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -27,7 +39,7 @@ async function sendRedemptionPush(
       },
       body: JSON.stringify({ userId, title, body, url, type: "voucher_redeemed" }),
     });
-    console.log(`[redeem-voucher] Push sent to user ${userId}`);
+    console.log("[redeem-voucher] Push sent");
   } catch (err) {
     console.error("[redeem-voucher] Push notification failed (non-blocking):", err);
   }
@@ -63,7 +75,18 @@ serve(async (req) => {
       );
     }
 
-    const { voucher_id, user_id, code, type } = await req.json();
+    const parsed = BodySchema.safeParse(await req.json().catch(() => null));
+    if (!parsed.success) {
+      return new Response(
+        JSON.stringify({
+          error: "QR-Code ist veraltet. Bitte den Gutschein in der App neu öffnen.",
+          status: "invalid_request",
+          details: parsed.error.flatten().fieldErrors,
+        }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+    const { token, type } = parsed.data;
 
     // Use service role for database operations
     const adminClient = createClient(supabaseUrl, supabaseServiceKey);
@@ -85,12 +108,45 @@ serve(async (req) => {
 
     // Handle user voucher redemption
     if (type === "vybe_user_voucher") {
+      // Resolve the one-time token to the guest and voucher it was issued for
+      const { data: qrToken } = await adminClient
+        .from("voucher_qr_tokens")
+        .select("token, voucher_id, user_id, expires_at")
+        .eq("token", token)
+        .maybeSingle();
+
+      if (!qrToken || new Date(qrToken.expires_at) < new Date()) {
+        return new Response(
+          JSON.stringify({
+            error: "QR-Code ist abgelaufen. Bitte den Gutschein in der App neu öffnen.",
+            status: "token_expired",
+          }),
+          { status: 410, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+      const voucher_id: string = qrToken.voucher_id;
+      const user_id: string = qrToken.user_id;
+
+      // The guest must actually hold this voucher
+      const { data: owned } = await adminClient
+        .from("reward_redemptions")
+        .select("id")
+        .eq("user_id", user_id)
+        .eq("voucher_id", voucher_id)
+        .limit(1)
+        .maybeSingle();
+      if (!owned) {
+        return new Response(
+          JSON.stringify({ error: "Voucher nicht gefunden oder ungültig", status: "not_found" }),
+          { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
       // Find the voucher
       const { data: voucher, error: voucherError } = await adminClient
         .from("vouchers")
         .select("*, venues(name)")
         .eq("id", voucher_id)
-        .eq("code", code)
         .eq("status", "active")
         .maybeSingle();
 
@@ -152,6 +208,24 @@ serve(async (req) => {
             status: "wrong_venue",
           }),
           { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      // Use up the token. Only one scan can win this delete, so a QR code
+      // cannot be redeemed twice even when scanned at the same moment.
+      const { data: claimed } = await adminClient
+        .from("voucher_qr_tokens")
+        .delete()
+        .eq("token", token)
+        .select("token");
+      if (!claimed || claimed.length === 0) {
+        return new Response(
+          JSON.stringify({
+            error: "Dieser Voucher wurde bereits eingelöst",
+            status: "already_redeemed",
+            redeemed: true,
+          }),
+          { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
 

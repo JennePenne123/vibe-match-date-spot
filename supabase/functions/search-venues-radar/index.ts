@@ -414,7 +414,8 @@ serve(async (req) => {
 
     const { error: upsertError } = await supabase
       .from('venues')
-      .upsert(upsertRows, { onConflict: 'id' });
+      // Insert-only: a search may add new places but never changes an existing listing.
+      .upsert(upsertRows, { onConflict: 'id', ignoreDuplicates: true });
 
     if (upsertError) {
       console.error('⚠️ RADAR: Batch upsert error:', upsertError.message);
@@ -440,7 +441,9 @@ serve(async (req) => {
               await supabase
                 .from('venues')
                 .update({ address: addr, updated_at: new Date().toISOString() })
-                .eq('id', venue.radar_id);
+                .eq('id', venue.radar_id)
+                // Only replace the coordinate placeholder, never a real stored address.
+                .eq('address', venue.address);
             }
           } catch (e) {
             // Non-fatal — background work

@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { Ticket, Clock, Sparkles, Copy, Check } from 'lucide-react';
+import { Ticket, Clock, Sparkles, Copy, Check, Loader2, RefreshCw } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { supabase } from '@/integrations/supabase/client';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -32,14 +35,29 @@ export function VoucherQRDetail({ voucher, userId, onClose }: VoucherQRDetailPro
   const [copied, setCopied] = useState(false);
   const { toast } = useToast();
 
-  const qrPayload = JSON.stringify({
-    type: 'vybe_user_voucher',
-    voucher_id: voucher.id,
-    user_id: userId,
-    venue_id: voucher.venue_id,
-    code: voucher.code,
-    ts: Date.now(),
+  const { t } = useTranslation();
+
+  // The QR code carries only a one-time code issued for this signed-in guest.
+  // It expires after 15 minutes, so it is renewed while the dialog stays open.
+  const tokenQuery = useQuery({
+    queryKey: ['voucher-qr-token', voucher.id, userId],
+    queryFn: async () => {
+      const { data, error } = await (supabase.from('voucher_qr_tokens' as any) as any)
+        .insert({ voucher_id: voucher.id, user_id: userId })
+        .select('token')
+        .single();
+      if (error) throw error;
+      return data.token as string;
+    },
+    staleTime: 10 * 60 * 1000,
+    refetchInterval: 10 * 60 * 1000,
+    gcTime: 0,
+    retry: 1,
   });
+
+  const qrPayload = tokenQuery.data
+    ? JSON.stringify({ type: 'vybe_user_voucher', token: tokenQuery.data })
+    : null;
 
   const daysLeft = Math.ceil(
     (new Date(voucher.valid_until).getTime() - Date.now()) / (1000 * 60 * 60 * 24)
@@ -80,12 +98,33 @@ export function VoucherQRDetail({ voucher, userId, onClose }: VoucherQRDetailPro
           <div className="mt-4 space-y-4 text-center">
             <div className="flex justify-center">
               <div className="relative rounded-2xl border border-border/50 bg-background p-3 shadow-sm">
-                <QRCodeSVG value={qrPayload} size={144} level="H" includeMargin />
-                <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
-                    <Ticket className="h-5 w-5 text-primary" />
+                {qrPayload ? (
+                  <>
+                    <QRCodeSVG value={qrPayload} size={144} level="H" includeMargin />
+                    <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+                        <Ticket className="h-5 w-5 text-primary" />
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex h-[144px] w-[144px] flex-col items-center justify-center gap-2 text-center">
+                    {tokenQuery.isError ? (
+                      <>
+                        <p className="text-xs text-destructive">{t('wallet.qrError')}</p>
+                        <Button type="button" size="sm" variant="outline" onClick={() => tokenQuery.refetch()}>
+                          <RefreshCw className="mr-1 h-3.5 w-3.5" />
+                          {t('wallet.qrRetry')}
+                        </Button>
+                      </>
+                    ) : (
+                      <>
+                        <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                        <p className="text-xs text-muted-foreground">{t('wallet.qrLoading')}</p>
+                      </>
+                    )}
                   </div>
-                </div>
+                )}
               </div>
             </div>
 

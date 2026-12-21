@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useUserRole } from '@/hooks/useUserRole';
 import { useAuth } from '@/contexts/AuthContext';
+import { usePartnerMembership } from '@/hooks/usePartnerMembership';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -33,17 +34,22 @@ export default function CityRankings() {
   const [ownVenueIds, setOwnVenueIds] = useState<string[]>([]);
 
   const isLoading = roleLoading || authLoading;
+  const membership = usePartnerMembership();
+  // Pro feature: admins may always open it; partners need an active Pro membership.
+  const proBlocked = role !== 'admin' && !membership.loading && !membership.canUseFeature.cityRankings;
 
   useEffect(() => {
     if (!isLoading && user && role !== 'venue_partner' && role !== 'admin') {
       navigate('/home');
+    } else if (!isLoading && user && proBlocked) {
+      navigate('/partner/dashboard');
     }
-  }, [role, isLoading, user, navigate]);
+  }, [role, isLoading, user, navigate, proBlocked]);
 
   useEffect(() => {
-    if (!user || isLoading) return;
+    if (!user || isLoading || membership.loading || proBlocked) return;
     fetchRankings();
-  }, [user, isLoading]);
+  }, [user, isLoading, membership.loading, proBlocked]);
 
   const fetchRankings = async () => {
     try {

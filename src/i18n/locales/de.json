@@ -2103,6 +2103,9 @@
     "complaintNotice": "Du hast außerdem das Recht auf Beschwerde bei einer Datenschutz-Aufsichtsbehörde (Art. 77 DSGVO)."
   },
   "wallet": {
+    "qrLoading": "QR-Code wird erstellt…",
+    "qrError": "QR-Code konnte nicht erstellt werden.",
+    "qrRetry": "Erneut versuchen",
     "title": "Meine Wallet",
     "comingSoon": "Bald verfügbar"
   },

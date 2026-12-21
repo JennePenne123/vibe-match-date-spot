@@ -45,8 +45,13 @@ const ProFeatureGate: React.FC<ProFeatureGateProps> = ({
           </Button>
         </div>
       </div>
-      <CardContent className="p-6 opacity-30 pointer-events-none">
-        {children}
+      {/* Locked content is not mounted, so it cannot load any data. */}
+      <CardContent className="p-6 opacity-30 pointer-events-none" aria-hidden="true">
+        <div className="h-56 space-y-3">
+          <div className="h-4 w-1/2 rounded bg-muted" />
+          <div className="h-24 rounded bg-muted" />
+          <div className="h-4 w-2/3 rounded bg-muted" />
+        </div>
       </CardContent>
     </Card>
   );

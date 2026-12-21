@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useUserRole } from '@/hooks/useUserRole';
 import { useAuth } from '@/contexts/AuthContext';
+import { usePartnerMembership } from '@/hooks/usePartnerMembership';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -53,6 +54,9 @@ export default function PartnerReports() {
   const [exporting, setExporting] = useState(false);
 
   const isLoading = roleLoading || authLoading;
+  const membership = usePartnerMembership();
+  // Pro feature: admins may always open it; partners need an active Pro membership.
+  const proBlocked = role !== 'admin' && !membership.loading && !membership.canUseFeature.reports;
   const dateLocale = i18n.language === 'de' ? de : enUS;
 
   // Generate last 12 months as options
@@ -67,14 +71,16 @@ export default function PartnerReports() {
   useEffect(() => {
     if (!isLoading && user && role !== 'venue_partner' && role !== 'admin') {
       navigate('/home');
+    } else if (!isLoading && user && proBlocked) {
+      navigate('/partner/dashboard');
     }
-  }, [role, isLoading, user, navigate]);
+  }, [role, isLoading, user, navigate, proBlocked]);
 
   useEffect(() => {
-    if (user && !isLoading) {
+    if (user && !isLoading && !membership.loading && !proBlocked) {
       fetchReportData();
     }
-  }, [selectedMonth, user, isLoading]);
+  }, [selectedMonth, user, isLoading, membership.loading, proBlocked]);
 
   const fetchReportData = async () => {
     if (!user) return;

@@ -2103,6 +2103,9 @@
     "complaintNotice": "You also have the right to lodge a complaint with a supervisory authority (Art. 77 GDPR)."
   },
   "wallet": {
+    "qrLoading": "Creating QR code…",
+    "qrError": "Could not create the QR code.",
+    "qrRetry": "Try again",
     "title": "My Wallet",
     "comingSoon": "Coming soon"
   },

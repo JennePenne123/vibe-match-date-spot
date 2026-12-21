@@ -2103,6 +2103,9 @@
     "complaintNotice": "También tienes derecho a presentar una reclamación ante una autoridad de control (Art. 77 RGPD)."
   },
   "wallet": {
+    "qrLoading": "Creando código QR…",
+    "qrError": "No se pudo crear el código QR.",
+    "qrRetry": "Reintentar",
     "title": "Mi Wallet",
     "comingSoon": "Próximamente"
   },

@@ -2805,6 +2805,39 @@ export type Database = {
         }
         Relationships: []
       }
+      voucher_qr_tokens: {
+        Row: {
+          created_at: string
+          expires_at: string
+          token: string
+          user_id: string
+          voucher_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          expires_at?: string
+          token?: string
+          user_id: string
+          voucher_id: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          token?: string
+          user_id?: string
+          voucher_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voucher_qr_tokens_voucher_id_fkey"
+            columns: ["voucher_id"]
+            isOneToOne: false
+            referencedRelation: "vouchers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       voucher_redemptions: {
         Row: {
           booking_value: number | null
@@ -3276,6 +3309,7 @@ export type Database = {
         Args: { _group_id: string; _user_id: string }
         Returns: boolean
       }
+      is_pro_partner: { Args: { _user_id: string }; Returns: boolean }
       join_group_via_invite: { Args: { _token: string }; Returns: Json }
       log_admin_action: {
         Args: {

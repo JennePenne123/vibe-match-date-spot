@@ -5,6 +5,7 @@ import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import { DivIcon, LatLngBounds } from 'leaflet';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import { usePartnerMembership } from '@/hooks/usePartnerMembership';
 import { useUserRole } from '@/hooks/useUserRole';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -53,12 +54,17 @@ export default function PartnerNetworkMap() {
   const navigate = useNavigate();
   const [venues, setVenues] = useState<PartnerVenue[]>([]);
   const [loading, setLoading] = useState(true);
+  const membership = usePartnerMembership();
+  // Pro feature: admins may always open it; partners need an active Pro membership.
+  const proBlocked = role !== 'admin' && !membership.loading && !membership.canUseFeature.partnerNetwork;
 
   useEffect(() => {
     if (!roleLoading && role !== 'venue_partner' && role !== 'admin') {
       navigate('/partner');
+    } else if (!roleLoading && proBlocked) {
+      navigate('/partner/dashboard');
     }
-  }, [role, roleLoading, navigate]);
+  }, [role, roleLoading, navigate, proBlocked]);
 
   useEffect(() => {
     const fetchPartnerVenues = async () => {
@@ -123,8 +129,9 @@ export default function PartnerNetworkMap() {
       }
     };
 
+    if (roleLoading || membership.loading || proBlocked) return;
     fetchPartnerVenues();
-  }, [user]);
+  }, [user, roleLoading, membership.loading, proBlocked]);
 
   const venuesWithCoords = useMemo(
     () => venues.filter(v => v.latitude != null && v.longitude != null),
